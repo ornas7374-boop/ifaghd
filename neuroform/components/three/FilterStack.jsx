@@ -143,13 +143,16 @@ export default function FilterStack() {
     const gap = (0.35 + 0.55 * drift) * (1 - snap);
 
     // diagonal stack (lower-left → upper-right) → faces the camera
-    const k = store.mobile ? 0.6 : 1;
+    // ENTRY (mask → discs): appear face-on and close, then turn into the diagonal and pull back
+    const e = inOut(seg(s, 0, 0.12));
+    const k = (store.mobile ? 0.6 : 1) * THREE.MathUtils.lerp(1.35, 1, e);
     stack.current.scale.setScalar(k);
     stack.current.rotation.set(
       0,
-      THREE.MathUtils.lerp(-0.6, -Math.PI / 2, snap),
-      THREE.MathUtils.lerp(0.42, 0, snap)
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(-1.2, -0.6, e), -Math.PI / 2, snap),
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.08, 0.42, e), 0, snap)
     );
+    stack.current.position.x = THREE.MathUtils.lerp(-0.7, 0, e);
     stack.current.position.y = store.reduced ? 0 : Math.sin(t * 0.8) * 0.05 * (1 - snap);
     discs.current.forEach((d, i) => { if (d) d.position.x = (i - 1.5) * gap; });
 

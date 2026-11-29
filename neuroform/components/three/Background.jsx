@@ -24,7 +24,7 @@ export default function Background() {
   useFrame((state, dt) => {
     const c = store.c;
     let red = 0;
-    if (store.active <= 2) red = inOut(store.intro) * (1 - seg(c.s2, 0, 0.2));
+    if (store.active <= 2) red = inOut(store.intro) * (1 - seg(c.m1, 0.15, 0.6));
     uniforms.uRed.value = red;
     uniforms.uTime.value += dt;
     uniforms.uAspect.value = state.size.width / state.size.height;

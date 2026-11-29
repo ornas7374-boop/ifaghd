@@ -116,7 +116,7 @@ export default function Skull() {
     const c = store.c;
     const t = state.clock.elapsedTime;
     const e = inOut(store.intro);
-    const opacity = (1 - 0.6 * seg(c.s1, 0, 1)) * (1 - seg(c.s2, 0, 0.2));
+    const opacity = (1 - 0.6 * seg(c.s1, 0, 1)) * (1 - seg(c.m1, 0.1, 0.55));
     g.visible = store.active <= 2 && opacity > 0.01;
     if (!g.visible) return;
 

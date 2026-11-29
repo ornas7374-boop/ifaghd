@@ -3,8 +3,10 @@
 export const SECTIONS = ['s1', 's2', 's3', 's4', 's5', 's6'];
 
 export const store = {
-  t: { s1: 0, s2: 0, s3: 0, s4: 0, s5: 0, s6: 0 },
-  c: { s1: 0, s2: 0, s3: 0, s4: 0, s5: 0, s6: 0 },
+  t: { s1: 0, s2: 0, s3: 0, s4: 0, s5: 0, s6: 0, m1: 0 },
+  c: { s1: 0, s2: 0, s3: 0, s4: 0, s5: 0, s6: 0, m1: 0 },
+  // m1 = skull → mask transition. It spans the hero hand-off (scroll 0.4vh → 1.8vh, i.e. S2 at 20%),
+  // where neither s1 nor s2 moves, so the mask keeps travelling while the hero scrolls away.
   active: 1, // which section owns the middle of the viewport (1..6, 7 = footer)
   intro: 0, // preloader → hero transition, 0..1
   ready: false,

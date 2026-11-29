@@ -33,7 +33,8 @@ export default function Director() {
     const tick = (time, deltaMs) => {
       const dt = Math.min(0.1, (deltaMs || 16) / 1000);
       const k = store.reduced ? 1 : 1 - Math.exp(-dt * 4); // ≈ scrub: 1
-      for (const id of SECTIONS) store.c[id] += (store.t[id] - store.c[id]) * k;
+      store.t.m1 = seg(window.scrollY / window.innerHeight, 0.4, 1.8);
+      for (const id of [...SECTIONS, 'm1']) store.c[id] += (store.t[id] - store.c[id]) * k;
       const c = store.c;
 
       // active section = the one containing the viewport midline
@@ -44,9 +45,10 @@ export default function Director() {
         if (r && r.top <= mid && r.bottom > mid) { store.active = i + 1; break; }
       }
 
-      // HERO headline: in after intro, out as statement starts
+      // HERO headline: in after intro; it is NOT faded out: it stays over the arriving mask
+      // and leaves by scrolling up with the hero stage (as in the reference).
       if (el.head) {
-        const o = clamp(store.intro * 2 - 1) * (1 - seg(c.s1, 0.55, 0.95));
+        const o = clamp(store.intro * 2 - 1);
         el.head.style.opacity = o;
         el.head.style.transform = `translate3d(0, ${-c.s1 * 60}px, 0)`;
       }

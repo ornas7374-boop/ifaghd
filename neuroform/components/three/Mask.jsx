@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import { store, seg, inOut } from '../store';
+import { store, seg, inOut, smooth } from '../store';
 import { useOptionalModel, normalize } from './useOptionalModel';
 
 const SHELL = { phiStart: Math.PI / 2 - 1.15, phiLen: 2.3, thStart: 0.34 * Math.PI, thLen: 0.44 * Math.PI };
@@ -115,27 +115,35 @@ export default function Mask() {
     const c = store.c;
     const t = state.clock.elapsedTime;
     const fadeIn = seg(store.intro, 0.4, 1);
-    const fadeOut = 1 - seg(c.s2, 0.85, 0.94); // gone by 94% → short pause of pure black
-    const op = fadeIn * fadeOut;
+    // OUT (mask → discs): the mask rushes into the camera while turning onto its side.
+    const fly = seg(c.s2, 0.85, 1);
+    const f2 = fly * fly; // accelerating
+    const op = fadeIn * (1 - seg(fly, 0.86, 0.97)); // only the last instant, at the lens
     g.visible = store.active <= 2 && op > 0.01;
     if (!g.visible) return;
 
-    const center = inOut(seg(c.s2, 0, 0.2)); // 0 hero → 1 centred, facing camera
+    // IN (skull → mask): one continuous progress across the hero hand-off.
+    // Arc path: drops down first (y, scale ease-out) while drifting to centre (x, ease-in-out).
+    const m = c.m1;
+    const cx = inOut(m);
+    const cy = 1 - Math.pow(1 - m, 2.2);
+    const cs = smooth(seg(m, 0, 0.85));
+    const center = cx;
     const mob = store.mobile;
     const hero = mob ? { x: 0.7, y: -0.9, s: 0.45 } : { x: 2.3, y: 1.1, s: 0.55 };
-    const mid = { x: 0, y: 0, s: mob ? 0.8 : 1.1 };
-    const float = store.reduced ? 0 : Math.sin(t * 1.1) * 0.06 * (1 - center * 0.6);
+    const mid = mob ? { x: 0, y: -0.2, s: 1.0 } : { x: 0, y: -0.35, s: 1.55 };
+    const float = store.reduced ? 0 : Math.sin(t * 1.1) * 0.06 * (1 - center * 0.6) * (1 - fly);
 
     g.position.set(
-      THREE.MathUtils.lerp(hero.x, mid.x, center),
-      THREE.MathUtils.lerp(hero.y, mid.y, center) + float - c.s1 * 0.4 * (1 - center),
-      0
+      THREE.MathUtils.lerp(hero.x, mid.x, cx) - 0.5 * f2,
+      THREE.MathUtils.lerp(hero.y, mid.y, cy) + float - c.s1 * 0.4 * (1 - center) + 0.45 * f2,
+      4.7 * f2
     );
-    g.scale.setScalar(THREE.MathUtils.lerp(hero.s, mid.s, center));
-    const tilt = 1 - center * 0.7;
-    g.rotation.y = THREE.MathUtils.lerp(-0.6, 0, center) + store.mouse.x * 0.3 * tilt;
-    g.rotation.x = store.mouse.y * 0.18 * tilt + Math.sin(t * 0.7) * 0.03;
-    g.rotation.z = Math.sin(t * 0.9) * 0.02;
+    g.scale.setScalar(THREE.MathUtils.lerp(hero.s, mid.s, cs));
+    const tilt = (1 - center * 0.7) * (1 - fly);
+    g.rotation.y = THREE.MathUtils.lerp(-0.6, 0, cx) - 0.75 * smooth(fly) + store.mouse.x * 0.3 * tilt;
+    g.rotation.x = store.mouse.y * 0.18 * tilt + Math.sin(t * 0.7) * 0.03 * (1 - fly) + 0.15 * smooth(fly);
+    g.rotation.z = Math.sin(t * 0.9) * 0.02 * (1 - fly) - 0.45 * smooth(fly);
 
     all().forEach((m) => { m.opacity = op; m.depthWrite = op > 0.98; });
   });
