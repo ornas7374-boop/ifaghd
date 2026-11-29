@@ -1,18 +1,17 @@
 'use client';
 
-// Returns true only if /public/models/<file> exists, so the site works
+// Returns true only if /public/models/<file> existed at build, so the site works
 // with procedural placeholders until real .glb files are dropped in.
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 
+// Existence is detected at build time in app/layout.jsx (<html data-models="skull,mask">).
 export function useOptionalModel(url) {
   const [ok, setOk] = useState(false);
   useEffect(() => {
-    let alive = true;
-    fetch(url, { method: 'HEAD' })
-      .then((r) => alive && setOk(r.ok && !(r.headers.get('content-type') || '').includes('text/html')))
-      .catch(() => {});
-    return () => { alive = false; };
+    const name = url.split('/').pop().replace('.glb', '');
+    const list = (document.documentElement.dataset.models || '').split(',');
+    setOk(list.includes(name));
   }, [url]);
   return ok;
 }

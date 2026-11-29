@@ -115,7 +115,7 @@ export default function Mask() {
     const c = store.c;
     const t = state.clock.elapsedTime;
     const fadeIn = seg(store.intro, 0.4, 1);
-    const fadeOut = 1 - seg(c.s2, 0.85, 1);
+    const fadeOut = 1 - seg(c.s2, 0.85, 0.94); // gone by 94% → short pause of pure black
     const op = fadeIn * fadeOut;
     g.visible = store.active <= 2 && op > 0.01;
     if (!g.visible) return;

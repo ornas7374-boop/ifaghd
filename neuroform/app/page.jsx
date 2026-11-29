@@ -32,9 +32,9 @@ export default function Page() {
               <span className="dot-live" />SCAN 01 / CRANIAL MAP
             </div>
             <h1 id="hero-head" className="anton hero-head">
-              <DecodeText mode="time" text="NEURO LAYERED" prefix={<span className="slash">/</span>} />
+              <DecodeText mode="time" text="NEURO LAYERED" prefix={<span className="slash">/</span>} pixels />
               <br />
-              <DecodeText mode="time" text="INTELLIGENCE" delay={0.12} />
+              <DecodeText mode="time" text="INTELLIGENCE" delay={0.12} pixels />
               <br />
               <DecodeText mode="time" text="SYSTEM" delay={0.24} prefix={<span className="bullet" />} pixels />
             </h1>
@@ -58,10 +58,11 @@ export default function Page() {
         {/* 4 — X-RAY SPOTLIGHT (150vh) */}
         <section id="s4" className="scene" style={{ height: '150vh' }}>
           <div className="stage xr-stage">
+            <div className="curtain" />
             <div id="xr-move" className="xr-move">
               <div id="xr-light" className="xr-image" />
               <div className="xr-card">
-                <img src="/images/xray.jpg" alt="Chest scan" />
+                <img src="/images/subject.jpg" alt="Subject wearing the NEUROFORM mask" />
                 <div className="panel">
                   <div className="mono" style={{ color: 'rgba(237,234,228,.55)' }}>PATIENT FILE / 0427</div>
                   <div className="mono" style={{ lineHeight: 1.7, letterSpacing: '.12em' }}>

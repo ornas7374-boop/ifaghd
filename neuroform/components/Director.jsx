@@ -51,9 +51,9 @@ export default function Director() {
         el.head.style.transform = `translate3d(0, ${-c.s1 * 60}px, 0)`;
       }
 
-      // White flash: up at s3 .85–.92, fades during the first part of s4
+      // White flash: s3 92–97% up, hold to 100%, fades during the first part of s4
       if (el.flash) {
-        const up = seg(c.s3, 0.86, 0.94);
+        const up = seg(c.s3, 0.92, 0.97);
         const down = seg(c.s4, 0.0, 0.25);
         el.flash.style.opacity = store.active >= 3 && store.active <= 4 ? up * (1 - down) : 0;
       }

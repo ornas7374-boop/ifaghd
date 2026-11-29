@@ -161,7 +161,7 @@ export default function FilterStack() {
     pu.uTime.value = store.reduced ? 3 : t;
     pu.uGap.value = gap;
     pu.uBoost.value = 1 + drift * 0.6;
-    pu.uAlpha.value = seg(s, 0, 0.08) * (1 - seg(s, 0.72, 0.84));
+    pu.uAlpha.value = 1 - seg(s, 0.72, 0.84); // hard cut in
     particles.visible = pu.uAlpha.value > 0.001;
 
     const hu = streaks.material.uniforms;

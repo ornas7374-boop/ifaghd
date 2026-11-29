@@ -57,9 +57,10 @@ a { color: inherit; }
 .decode-pixels i { position: absolute; background: var(--white); }
 
 /* x-ray */
-.xr-stage { background: var(--black); }
-.xr-move { position: absolute; inset: 0; will-change: transform; }
-.xr-image { position: absolute; inset: 6% 0; background: url('/images/xray.jpg') center / contain no-repeat; filter: grayscale(1) contrast(1.1);
+/* under the sliding spotlight sits the product scene, so S4 reveals S5 */
+.xr-stage { background: linear-gradient(180deg, #5a0000 0%, #8b0a0a 100%) fixed; }
+.xr-move { position: absolute; inset: 0; will-change: transform; background: var(--black); }
+.xr-image { position: absolute; inset: 6% 0; background: url('/images/xray.jpg') center / contain no-repeat, radial-gradient(ellipse at center, #3a3a3a 0%, #111 55%, #050505 100%); filter: grayscale(1) contrast(1.1);
   -webkit-mask-image: radial-gradient(circle var(--r, 35vw) at var(--mx, 50%) var(--my, 46%), #000 0%, rgba(0,0,0,.55) 40%, transparent 72%);
   mask-image: radial-gradient(circle var(--r, 35vw) at var(--mx, 50%) var(--my, 46%), #000 0%, rgba(0,0,0,.55) 40%, transparent 72%); }
 .xr-card { position: absolute; left: 50%; top: 50%; width: min(520px, 88vw); height: 160px; transform: translate(-50%, -50%); display: grid; grid-template-columns: .9fr 1.1fr; border: 1px solid rgba(237,234,228,.18); background: rgba(5,5,5,.88); }
@@ -68,7 +69,8 @@ a { color: inherit; }
 .tag { align-self: flex-start; padding: 3px 8px; border: 1px solid #39ff88; color: #39ff88; }
 
 /* product */
-.p-stage { background: linear-gradient(180deg, #5a0000 0%, #8b0a0a 100%); }
+/* gradient pinned to the viewport (fixed) so the S4 → S5 hand-off has no seam */
+.p-stage { background: linear-gradient(180deg, #5a0000 0%, #8b0a0a 100%) fixed; }
 .curtain { position: absolute; inset: -20px; filter: blur(9px); background: repeating-linear-gradient(90deg, rgba(5,0,0,.55) 0, rgba(5,0,0,0) 46px, rgba(5,0,0,.15) 92px, rgba(5,0,0,.6) 150px); animation: wave 9s linear infinite; }
 @keyframes wave { to { background-position: 150px 0; } }
 .p-title { position: absolute; left: 0; right: 0; top: 50%; display: flex; justify-content: center; transform-origin: 50% 0; will-change: transform; }
