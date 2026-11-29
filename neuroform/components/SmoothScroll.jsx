@@ -14,7 +14,8 @@ export default function SmoothScroll() {
     store.mobile = window.matchMedia('(max-width: 860px)').matches;
     if (store.reduced) return;
 
-    const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+    // light, responsive smoothing (was duration 1.2s, which stacked with the scrub smoothing)
+    const lenis = new Lenis({ lerp: 0.16, wheelMultiplier: 1.1, touchMultiplier: 1.4 });
     window.__lenis = lenis;
     lenis.on('scroll', ScrollTrigger.update);
     const raf = (time) => lenis.raf(time * 1000);

@@ -17,9 +17,10 @@ a { color: inherit; }
 .anton { font-family: var(--font-anton), Impact, sans-serif; font-weight: 400; text-transform: uppercase; }
 .mono { font-family: var(--font-mono), ui-monospace, monospace; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
 
-/* every section is a sticky scene */
+/* every section is a scene: the section only provides scroll length, its stage is a fixed
+   full-screen layer shown while that section is active (no dead scroll between scenes) */
 .scene { position: relative; }
-.stage { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+.stage { position: fixed; inset: 0; height: 100vh; overflow: hidden; visibility: hidden; }
 
 /* top bar */
 .topbar { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; pointer-events: none; }

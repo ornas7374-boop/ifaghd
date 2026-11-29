@@ -24,7 +24,7 @@ export default function Page() {
 
       <main style={{ position: 'relative', zIndex: 2 }}>
         {/* 1 — HERO (150vh). Skull + mask live in the WebGL canvas behind. */}
-        <section id="s1" className="scene" style={{ height: '150vh' }}>
+        <section id="s1" className="scene" style={{ height: '60vh' }}>
           <div className="stage">
             <div className="mono corner" style={{ left: 28, bottom: 28, position: 'absolute' }}>
               <span className="dot-live" />SCAN 01 / CRANIAL MAP
@@ -40,12 +40,12 @@ export default function Page() {
         </section>
 
         {/* 2 — STATEMENT (250vh). Gray blurred text is a 3D plane behind the mask. */}
-        <section id="s2" className="scene" style={{ height: '250vh' }}>
+        <section id="s2" className="scene" style={{ height: '130vh' }}>
           <div className="stage" />
         </section>
 
         {/* 3 — FILTER STACK (300vh). Fully WebGL. */}
-        <section id="s3" className="scene" style={{ height: '300vh' }}>
+        <section id="s3" className="scene" style={{ height: '160vh' }}>
           <div className="stage">
             <div className="mono" style={{ position: 'absolute', left: 28, bottom: 28, color: 'rgba(237,234,228,.55)' }}>
               04 LAYER FILTRATION / <span style={{ color: 'var(--teal)' }}>O₂ IN</span> · <span style={{ color: 'var(--orange)' }}>CO₂ OUT</span>
@@ -54,7 +54,7 @@ export default function Page() {
         </section>
 
         {/* 4 — X-RAY SPOTLIGHT (150vh) */}
-        <section id="s4" className="scene" style={{ height: '150vh' }}>
+        <section id="s4" className="scene" style={{ height: '70vh' }}>
           <div className="stage xr-stage">
             <div className="curtain" />
             <div id="xr-move" className="xr-move">
@@ -74,7 +74,7 @@ export default function Page() {
         </section>
 
         {/* 5 — PRODUCT (250vh) */}
-        <section id="s5" className="scene" style={{ height: '250vh' }}>
+        <section id="s5" className="scene" style={{ height: '130vh' }}>
           <div className="stage p-stage">
             <div className="curtain" />
             <div id="p-title" className="p-title">
@@ -113,7 +113,7 @@ export default function Page() {
         </section>
 
         {/* 6 — OUTRO (200vh). Transparent so the 3D tube shows through. */}
-        <section id="s6" className="scene" style={{ height: '200vh' }}>
+        <section id="s6" className="scene" style={{ height: '210vh' }}>
           <div className="stage">
             <h2 id="o-text" className="anton o-text">
               THE <span className="blob-n">

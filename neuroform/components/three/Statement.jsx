@@ -1,8 +1,8 @@
 'use client';
 
-// Section 2 text: gray Anton, full width, drawn to a canvas texture on a plane
+// Section 2 text: gray Anton, full width, drawn ONCE to a canvas texture on a plane
 // IN FRONT of the mask (mask front face ≈ z 1.4), so the mask never covers the text.
-// The plane is sized to the viewport at its depth, so on-screen layout is unchanged.
+// The scroll blur runs on the GPU (shader), so nothing is redrawn while scrolling.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -12,6 +12,7 @@ const TEXT =
   'A WEARABLE HEALTHCARE INTERFACE DESIGNED TO SUPPORT RESPIRATORY STABILITY IN OXYGEN-REDUCED ENVIRONMENTS';
 const Z = 2.2;
 const CW = 2048;
+const MAX_BLUR_PX = 5; // was 16: the text stays readable while it moves up
 
 function fontFamily() {
   if (typeof window === 'undefined') return 'Impact, sans-serif';
@@ -19,12 +20,37 @@ function fontFamily() {
   return v ? `${v}, Impact, sans-serif` : 'Anton, Impact, sans-serif';
 }
 
+const frag = /* glsl */ `
+  uniform sampler2D uMap; uniform float uBlur; uniform float uOpacity; uniform vec2 uTexel;
+  varying vec2 vUv;
+  void main() {
+    // 16-tap golden-angle disc blur, radius uBlur pixels
+    vec4 acc = texture2D(uMap, vUv);
+    float n = 1.0;
+    if (uBlur > 0.05) {
+      for (int i = 1; i < 16; i++) {
+        float fi = float(i);
+        float r = sqrt(fi / 15.0) * uBlur;
+        float a = fi * 2.39996;
+        acc += texture2D(uMap, vUv + vec2(cos(a), sin(a)) * r * uTexel);
+        n += 1.0;
+      }
+    }
+    acc /= n;
+    gl_FragColor = vec4(acc.rgb / max(acc.a, 0.001), acc.a * uOpacity);
+  }
+`;
+const vert = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+
 export default function Statement() {
   const mesh = useRef();
   const { camera } = useThree();
-  const state = useRef({ blur: -1, lines: [], ch: 1024, ready: false });
+  const state = useRef({ ch: 1024, ready: false });
 
-  const { canvas, ctx, texture } = useMemo(() => {
+  const { canvas, ctx, texture, material } = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = CW;
     canvas.height = 1024;
@@ -32,10 +58,24 @@ export default function Statement() {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
-    return { canvas, ctx, texture };
+    const material = new THREE.ShaderMaterial({
+      vertexShader: vert,
+      fragmentShader: frag,
+      uniforms: {
+        uMap: { value: texture },
+        uBlur: { value: 0 },
+        uOpacity: { value: 0 },
+        uTexel: { value: new THREE.Vector2(1 / CW, 1 / 1024) },
+      },
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    return { canvas, ctx, texture, material };
   }, []);
 
-  const layout = () => {
+  // draw once (and again only if fonts change)
+  const drawOnce = () => {
     const size = 190;
     const lh = size * 0.98;
     ctx.font = `${size}px ${fontFamily()}`;
@@ -47,36 +87,29 @@ export default function Statement() {
       if (ctx.measureText(test).width > CW - 80 && line) { lines.push(line); line = w; } else line = test;
     }
     if (line) lines.push(line);
-    const pad = 80; // room for blur
+    const pad = 40;
     canvas.height = Math.ceil(lines.length * lh + pad * 2);
-    Object.assign(state.current, { lines, size, lh, pad, ch: canvas.height, ready: true, blur: -1 });
-  };
-
-  const draw = (blur) => {
-    const s = state.current;
-    ctx.clearRect(0, 0, CW, s.ch);
-    ctx.font = `${s.size}px ${fontFamily()}`;
-    ctx.fillStyle = '#5A5A5A';
+    ctx.clearRect(0, 0, CW, canvas.height);
+    ctx.font = `${size}px ${fontFamily()}`;
+    ctx.fillStyle = '#9A9A9A'; // lighter gray: readable over black and over the white mask
     ctx.textBaseline = 'top';
-    if ('filter' in ctx) ctx.filter = blur > 0.2 ? `blur(${blur}px)` : 'none';
-    s.lines.forEach((l, i) => {
+    lines.forEach((l, i) => {
       // justify each line to the full width, like the reference
-      const words = l.split(' ');
-      const wordsW = words.reduce((a, w) => a + ctx.measureText(w).width, 0);
-      const gap = words.length > 1 && i < s.lines.length - 1 ? (CW - 80 - wordsW) / (words.length - 1) : ctx.measureText(' ').width;
+      const ws = l.split(' ');
+      const wordsW = ws.reduce((a, w) => a + ctx.measureText(w).width, 0);
+      const gap = ws.length > 1 && i < lines.length - 1 ? (CW - 80 - wordsW) / (ws.length - 1) : ctx.measureText(' ').width;
       let x = 40;
-      for (const w of words) { ctx.fillText(w, x, s.pad + i * s.lh); x += ctx.measureText(w).width + gap; }
+      for (const w of ws) { ctx.fillText(w, x, pad + i * lh); x += ctx.measureText(w).width + gap; }
     });
-    if ('filter' in ctx) ctx.filter = 'none';
     texture.needsUpdate = true;
-    s.blur = blur;
+    material.uniforms.uTexel.value.set(1 / CW, 1 / canvas.height);
+    Object.assign(state.current, { ch: canvas.height, ready: true });
   };
 
   useEffect(() => {
     let alive = true;
-    const go = () => { if (alive) { layout(); draw(0); } };
-    (document.fonts?.ready || Promise.resolve()).then(go);
-    return () => { alive = false; texture.dispose(); };
+    (document.fonts?.ready || Promise.resolve()).then(() => alive && drawOnce());
+    return () => { alive = false; texture.dispose(); material.dispose(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -98,15 +131,13 @@ export default function Statement() {
     // scrolls up through the frame
     m.position.y = THREE.MathUtils.lerp(-(vh / 2 + h / 2), vh / 2 + h / 2, p);
 
-    const blur = Math.round(16 * p * 2) / 2; // quantized: redraw only on change
-    if (blur !== state.current.blur) draw(blur);
-    m.material.opacity = Math.min(1, seg(store.c.s2, 0.15, 0.25)) * (1 - seg(store.c.s2, 0.82, 0.88));
+    material.uniforms.uBlur.value = MAX_BLUR_PX * p;
+    material.uniforms.uOpacity.value = Math.min(1, seg(store.c.s2, 0.15, 0.25)) * (1 - seg(store.c.s2, 0.82, 0.88));
   });
 
   return (
-    <mesh ref={mesh} position={[0, 0, Z]} visible={false} renderOrder={10}>
+    <mesh ref={mesh} position={[0, 0, Z]} visible={false} renderOrder={10} material={material}>
       <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
     </mesh>
   );
 }

@@ -15,7 +15,7 @@ export default function Director() {
       ScrollTrigger.create({
         trigger: `#${id}`,
         start: 'top top',
-        end: 'bottom bottom',
+        end: id === 's6' ? 'bottom bottom' : 'bottom top',
         onUpdate: (self) => { store.t[id] = self.progress; },
         onRefresh: (self) => { store.t[id] = self.progress; },
       })
@@ -27,23 +27,42 @@ export default function Director() {
       title: $('p-title'), spec: $('p-spec'), card: $('p-card'), otext: $('o-text'),
     };
 
+    const stages = SECTIONS.map((id) => document.querySelector(`#${id} > .stage`));
+    const secs = SECTIONS.map((id) => document.getElementById(id));
+    const vis = SECTIONS.map(() => null);
+
     // spotlight follows cursor with lerp 0.08
     const spot = { x: 0.5, y: 0.46 };
 
     const tick = (time, deltaMs) => {
       const dt = Math.min(0.1, (deltaMs || 16) / 1000);
-      const k = store.reduced ? 1 : 1 - Math.exp(-dt * 4); // ≈ scrub: 1
-      store.t.m1 = seg(window.scrollY / window.innerHeight, 0.4, 1.8);
+      const k = store.reduced ? 1 : 1 - Math.exp(-dt * 11); // short scrub: responsive, still smooth
+      // skull → mask transition: from S1 at 50% to S2 at 20%
+      const y = window.scrollY;
+      const a1 = secs[0].offsetTop + secs[0].offsetHeight * 0.5;
+      const b1 = secs[1].offsetTop + secs[1].offsetHeight * 0.2;
+      store.t.m1 = clamp((y - a1) / (b1 - a1));
       for (const id of [...SECTIONS, 'm1']) store.c[id] += (store.t[id] - store.c[id]) * k;
       const c = store.c;
 
-      // active section = the one containing the viewport midline
-      const mid = window.innerHeight / 2;
+      // active section = the one whose scroll range contains the current scroll position
       store.active = 7;
-      for (let i = 0; i < SECTIONS.length; i++) {
-        const r = document.getElementById(SECTIONS[i])?.getBoundingClientRect();
-        if (r && r.top <= mid && r.bottom > mid) { store.active = i + 1; break; }
+      for (let i = 0; i < secs.length; i++) {
+        const top = secs[i].offsetTop, end = top + secs[i].offsetHeight - (i === 5 ? window.innerHeight : 0);
+        if (y >= top - 1 && y < end) { store.active = i + 1; break; }
       }
+      if (y < secs[0].offsetTop) store.active = 1;
+
+      // show only the active stage (the hero stays while it slides out during the mask transition)
+      stages.forEach((st, i) => {
+        if (!st) return;
+        const on = store.active === i + 1
+          || (i === 0 && store.active === 2 && c.m1 < 0.999)
+          || (i === 5 && store.active === 7); // outro stays under the footer
+        if (vis[i] !== on) { st.style.visibility = on ? 'visible' : 'hidden'; vis[i] = on; }
+      });
+      // hero stage leaves upward during the transition, as the old sticky scroll-out did
+      if (stages[0]) stages[0].style.transform = `translate3d(0, ${-window.innerHeight * 1.05 * inOut(seg(c.m1, 0.07, 0.79))}px, 0)`;
 
       // HERO headline: in after intro; it is NOT faded out: it stays over the arriving mask
       // and leaves by scrolling up with the hero stage (as in the reference).
