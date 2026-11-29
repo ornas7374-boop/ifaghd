@@ -1,7 +1,8 @@
 'use client';
 
 // Section 2 text: gray Anton, full width, drawn to a canvas texture on a plane
-// BEHIND the mask, so the text blurs (0 → 16px) while the mask stays sharp.
+// IN FRONT of the mask (mask front face ≈ z 1.4), so the mask never covers the text.
+// The plane is sized to the viewport at its depth, so on-screen layout is unchanged.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ import { store, seg } from '../store';
 
 const TEXT =
   'A WEARABLE HEALTHCARE INTERFACE DESIGNED TO SUPPORT RESPIRATORY STABILITY IN OXYGEN-REDUCED ENVIRONMENTS';
-const Z = -3;
+const Z = 2.2;
 const CW = 2048;
 
 function fontFamily() {
@@ -103,7 +104,7 @@ export default function Statement() {
   });
 
   return (
-    <mesh ref={mesh} position={[0, 0, Z]} visible={false}>
+    <mesh ref={mesh} position={[0, 0, Z]} visible={false} renderOrder={10}>
       <planeGeometry args={[1, 1]} />
       <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
     </mesh>

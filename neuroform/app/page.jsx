@@ -6,7 +6,6 @@ import Director from '@/components/Director';
 import TopBar from '@/components/ui/TopBar';
 import Preloader from '@/components/ui/Preloader';
 import Cursor from '@/components/ui/Cursor';
-import Grain from '@/components/ui/Grain';
 import DecodeText from '@/components/ui/DecodeText';
 
 // WebGL only runs in the browser.
@@ -18,7 +17,6 @@ export default function Page() {
       <SmoothScroll />
       <Director />
       <Scene />
-      <Grain />
       <Cursor />
       <TopBar />
       <Preloader />

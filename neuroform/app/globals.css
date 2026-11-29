@@ -34,7 +34,6 @@ a { color: inherit; }
 .pill:hover { background: var(--orange); color: var(--white); }
 
 /* overlays */
-.grain { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: .08; mix-blend-mode: screen; width: 100%; height: 100%; }
 .flash { position: fixed; inset: 0; z-index: 55; background: #fff; opacity: 0; pointer-events: none; }
 .preloader { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 18vh; gap: 10px; pointer-events: none; transition: opacity .8s ease; }
 .corner { position: fixed; z-index: 60; color: rgba(237,234,228,.6); }

@@ -1,6 +1,6 @@
 'use client';
 
-// X-ray skull: fresnel rim shader + scanlines, drawn three times
+// X-ray skull: clean fresnel rim shader, drawn three times
 // (main + green + yellow, offset in x) for the chromatic split.
 // Image hologram (public/images/skull-scan.jpg) unless /public/models/skull.glb exists.
 import { Suspense, useMemo, useRef } from 'react';
@@ -26,10 +26,7 @@ const frag = /* glsl */ `
   varying vec3 vN; varying vec3 vV; varying vec3 vW;
   void main() {
     float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uPower);
-    float scan = 0.7 + 0.3 * sin(vW.y * 140.0 - uTime * 5.0);
-    float band = smoothstep(0.0, 0.05, fract(vW.y * 0.6 - uTime * 0.35)) * 0.35 + 0.65;
-    float flick = 0.92 + 0.08 * sin(uTime * 31.0) * sin(uTime * 7.0);
-    vec3 col = uColor * (f * 2.6 + 0.035) * scan * band * flick * uOpacity;
+    vec3 col = uColor * (f * 1.65 + 0.022) * uOpacity;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -53,19 +50,16 @@ function makeMat(color, power) {
 }
 
 // Image-based hologram: the X-ray skull render (black bg) drawn additively,
-// so black disappears and only the glow remains. Scanlines + flicker on top.
+// so black disappears and only the glow remains.
 const imgFrag = /* glsl */ `
   uniform sampler2D uMap; uniform vec3 uColor; uniform float uTime; uniform float uOpacity;
   varying vec2 vUv; varying vec3 vW;
   void main() {
     vec3 tex = texture2D(uMap, vUv).rgb;
     float lum = max(tex.r, max(tex.g, tex.b));
-    float scan = 0.82 + 0.18 * sin(vW.y * 140.0 - uTime * 5.0);
-    float band = smoothstep(0.0, 0.05, fract(vW.y * 0.6 - uTime * 0.35)) * 0.25 + 0.75;
-    float flick = 0.94 + 0.06 * sin(uTime * 31.0) * sin(uTime * 7.0);
     // soft edge so the plane border never shows
     vec2 e = smoothstep(0.0, 0.12, vUv) * smoothstep(0.0, 0.12, 1.0 - vUv);
-    vec3 col = mix(tex, uColor * lum, 0.35) * scan * band * flick * uOpacity * e.x * e.y * 1.25;
+    vec3 col = mix(tex, uColor * lum, 0.35) * uOpacity * e.x * e.y * 0.95;
     gl_FragColor = vec4(col, 1.0);
   }
 `;

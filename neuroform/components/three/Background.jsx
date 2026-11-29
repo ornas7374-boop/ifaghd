@@ -46,7 +46,6 @@ export default function Background() {
           uniform float uRed, uTime, uAspect;
           uniform vec3 uCenter, uEdge, uBlack;
           varying vec2 vUv;
-          float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
           void main() {
             vec2 p = vUv - 0.5; p.x *= uAspect;
             float d = length(p - vec2(-0.15, 0.02));
@@ -55,7 +54,6 @@ export default function Background() {
             // slow breathing so the red never looks flat
             red *= 0.92 + 0.08 * sin(uTime * 0.6 + d * 3.0);
             vec3 col = mix(uBlack, red, uRed);
-            col += (hash(vUv * 900.0 + uTime) - 0.5) * 0.012; // dither, kills banding
             gl_FragColor = vec4(col, 1.0);
           }
         `}
