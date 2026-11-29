@@ -1,0 +1,2 @@
+Drop skull.glb and mask.glb here.
+If they are missing, the site uses the procedural 3D models built in code.

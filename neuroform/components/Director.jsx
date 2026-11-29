@@ -1,0 +1,109 @@
+'use client';
+
+// Reads scroll progress of each sticky section (ScrollTrigger), smooths it
+// ("scrub: 1"), and drives every DOM overlay. The 3D scene reads the same store.
+import { useEffect } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { store, SECTIONS, seg, smooth, inOut, clamp } from './store';
+
+gsap.registerPlugin(ScrollTrigger);
+
+export default function Director() {
+  useEffect(() => {
+    const triggers = SECTIONS.map((id) =>
+      ScrollTrigger.create({
+        trigger: `#${id}`,
+        start: 'top top',
+        end: 'bottom bottom',
+        onUpdate: (self) => { store.t[id] = self.progress; },
+        onRefresh: (self) => { store.t[id] = self.progress; },
+      })
+    );
+
+    const $ = (id) => document.getElementById(id);
+    const el = {
+      head: $('hero-head'), flash: $('flash'), light: $('xr-light'), move: $('xr-move'),
+      title: $('p-title'), spec: $('p-spec'), card: $('p-card'), otext: $('o-text'),
+    };
+
+    // spotlight follows cursor with lerp 0.08
+    const spot = { x: 0.5, y: 0.46 };
+
+    const tick = (time, deltaMs) => {
+      const dt = Math.min(0.1, (deltaMs || 16) / 1000);
+      const k = store.reduced ? 1 : 1 - Math.exp(-dt * 4); // ≈ scrub: 1
+      for (const id of SECTIONS) store.c[id] += (store.t[id] - store.c[id]) * k;
+      const c = store.c;
+
+      // active section = the one containing the viewport midline
+      const mid = window.innerHeight / 2;
+      store.active = 7;
+      for (let i = 0; i < SECTIONS.length; i++) {
+        const r = document.getElementById(SECTIONS[i])?.getBoundingClientRect();
+        if (r && r.top <= mid && r.bottom > mid) { store.active = i + 1; break; }
+      }
+
+      // HERO headline: in after intro, out as statement starts
+      if (el.head) {
+        const o = clamp(store.intro * 2 - 1) * (1 - seg(c.s1, 0.55, 0.95));
+        el.head.style.opacity = o;
+        el.head.style.transform = `translate3d(0, ${-c.s1 * 60}px, 0)`;
+      }
+
+      // White flash: up at s3 .85–.92, fades during the first part of s4
+      if (el.flash) {
+        const up = seg(c.s3, 0.86, 0.94);
+        const down = seg(c.s4, 0.0, 0.25);
+        el.flash.style.opacity = store.active >= 3 && store.active <= 4 ? up * (1 - down) : 0;
+      }
+
+      // X-RAY spotlight
+      if (el.light) {
+        const tx = (store.mouse.x + 1) / 2, ty = (1 - store.mouse.y) / 2;
+        spot.x += (tx - spot.x) * 0.08; spot.y += (ty - spot.y) * 0.08;
+        el.light.style.setProperty('--mx', `${spot.x * 100}%`);
+        el.light.style.setProperty('--my', `${spot.y * 100}%`);
+        const r = store.mobile ? 60 : 35;
+        el.light.style.setProperty('--r', `${r * (0.6 + 0.4 * seg(c.s4, 0, 0.2))}vw`);
+      }
+      if (el.move) el.move.style.transform = `translate3d(0, ${-100 * inOut(seg(c.s4, 0.75, 1))}vh, 0)`;
+
+      // PRODUCT
+      store.decoders.oxygen?.(seg(c.s5, 0.02, 0.2));
+      store.decoders.band?.(seg(c.s5, 0.08, 0.25));
+      const shrink = inOut(seg(c.s5, 0.25, 0.5));
+      if (el.title) {
+        const s = 1 - 0.6 * shrink;
+        const y = (-window.innerHeight * 0.5 + 150) * shrink;
+        el.title.style.transform = `translate3d(0, ${y}px, 0) scale(${s})`;
+      }
+      if (el.spec) el.spec.style.opacity = seg(c.s5, 0.38, 0.5);
+      if (el.card) {
+        const rise = inOut(seg(c.s5, 0.5, 0.82));
+        const grow = 0.55 + 0.45 * smooth(seg(c.s5, 0.62, 1));
+        el.card.style.transform = `translate3d(-50%, ${(1 - rise) * 110}%, 0) scale(${grow})`;
+      }
+
+      // OUTRO headline fades up as the blur starts
+      if (el.otext) {
+        const o = smooth(seg(c.s6, 0.18, 0.45));
+        el.otext.style.opacity = o;
+        el.otext.style.transform = `translate3d(0, ${(1 - o) * 40}px, 0)`;
+      }
+    };
+
+    gsap.ticker.add(tick);
+    const onResize = () => { store.mobile = window.matchMedia('(max-width: 860px)').matches; ScrollTrigger.refresh(); };
+    window.addEventListener('resize', onResize);
+    // fonts change layout → refresh once loaded
+    document.fonts?.ready.then(() => ScrollTrigger.refresh());
+
+    return () => {
+      gsap.ticker.remove(tick);
+      window.removeEventListener('resize', onResize);
+      triggers.forEach((t) => t.kill());
+    };
+  }, []);
+  return null;
+}
