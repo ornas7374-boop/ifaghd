@@ -18,6 +18,7 @@ export default function Hero() {
   const cv = useRef<HTMLCanvasElement>(null);
   const gl = useRef<HeroCards | null>(null);
   const prevRot = useRef<number | null>(null);
+  const prevT = useRef(0);
 
   useEffect(() => {
     const mobile = innerWidth < 768;
@@ -28,7 +29,7 @@ export default function Hero() {
 
   useStageFrame((f) => {
     const r = root.current!; const q = (s: string) => r.querySelector<HTMLElement>(s);
-    const { t1, s, introSec, introOn, ip, ipE, W, H, MOB, RM, KK, rHero, hs, mouse, dt, T } = f;
+    const { t1, s, introSec, introOn, ip, ipE, W, H, MOB, RM, KK, rHero, hs, mouse, T } = f;
 
     // copy + wordmark (time-based intro, then out on scroll)
     const out1 = seg(t1, 0, 0.3);
@@ -51,8 +52,10 @@ export default function Hero() {
     const R = MOB ? 125 : 255 * Math.max(0.85, KK);
     // continuous turn + a faster quarter-orbit across the first 60vh of scroll
     const rot = (RM ? 0 : T * 0.22) + (Math.PI / 2) * E.sm(seg(s, 0, 60));
+    // shutter: the angle swept in 35ms at the current angular speed (measured on real elapsed time)
+    const nowS = performance.now() / 1000, realDt = Math.max(1 / 240, nowS - prevT.current); prevT.current = nowS;
     const dRot = prevRot.current === null ? 0 : rot - prevRot.current; prevRot.current = rot;
-    const omega = RM ? 0 : clamp((dRot / dt) * 0.035, -0.18, 0.18);
+    const omega = RM ? 0 : clamp((dRot / realDt) * 0.035, -0.18, 0.18);
     const mx = mouse.sx * 24, my = mouse.sy * 24;
     const wx = hx - W / 2 + mx, wy = H / 2 - hy;
     const count = MOB ? 12 : 18;
@@ -76,7 +79,7 @@ export default function Hero() {
         .multiply(tmp.makeRotationZ(-j.rz * 0.17 - (i % 2 ? 0.26 : -0.26) * fly))
         .multiply(tmp.makeScale(sc, sc, 1));
       const z = Math.cos(a) * rad;
-      list.push({ i, m: M.clone(), alpha: alpha0 * (z > 0 ? 1 : 0.8), lod: (1 - pe) * 4 + fly * 4 });
+      list.push({ i, m: M.clone(), alpha: alpha0 * (z > 0 ? 1 : 0.8), lod: (1 - pe) * 4 + fly * 4, sweep: 0.5 + 0.9 * Math.sin(a + 0.7) });
     }
     // portrait: the card scene draws it (so the glass can refract it)
     const hCell = RM ? 1 : Math.max(lerp(24, 1, ipE), 1 + 27 * E.sm(seg(t1, 0, 0.35)));

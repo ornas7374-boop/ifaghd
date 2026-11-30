@@ -17,12 +17,12 @@ import type { Rect } from '@/lib/math';
 const LAYER_GLOW = 1;
 const D = 1400; // camera distance — 1 world unit = 1 CSS px on the head plane
 
-export type CardDraw = { i: number; m: THREE.Matrix4; alpha: number; lod: number };
+export type CardDraw = { i: number; m: THREE.Matrix4; alpha: number; lod: number; sweep: number };
 
 type CardRig = {
   glass: THREE.Mesh; front: THREE.Mesh; back: THREE.Mesh; glow: THREE.Mesh;
   glassMat: THREE.MeshPhysicalMaterial; frontMat: THREE.MeshBasicMaterial; backMat: THREE.MeshBasicMaterial; glowMat: THREE.MeshBasicMaterial;
-  bias: { value: number }; alpha: { value: number };
+  bias: { value: number }; alpha: { value: number }; sweep: { value: number };
 };
 
 // ── occlusion + per-card controls, injected into the stock materials ──
@@ -32,15 +32,15 @@ const occ = {
   uOccOn: { value: 0 },
   uViewport: { value: new THREE.Vector2(1, 1) },
 };
-function patch(mat: THREE.Material, opts: { bias?: { value: number }; alpha?: { value: number }; glass?: boolean }) {
+function patch(mat: THREE.Material, opts: { bias?: { value: number }; alpha?: { value: number }; sweep?: { value: number }; glass?: boolean }) {
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, occ, { uBias: opts.bias ?? { value: 0 }, uCardAlpha: opts.alpha ?? { value: 1 } });
+    Object.assign(sh.uniforms, occ, { uBias: opts.bias ?? { value: 0 }, uCardAlpha: opts.alpha ?? { value: 1 }, uSweep: opts.sweep ?? { value: -9 } });
     sh.vertexShader = sh.vertexShader
       .replace('void main() {', 'varying float vWZ;\nvoid main() {')
       .replace('#include <project_vertex>', '#include <project_vertex>\n vWZ = (modelMatrix * vec4(transformed, 1.0)).z;');
     let fs = sh.fragmentShader.replace(
       'void main() {',
-      `uniform sampler2D tCut; uniform vec4 rCut; uniform vec2 uViewport; uniform float uOccOn, uBias, uCardAlpha; varying float vWZ;
+      `uniform sampler2D tCut; uniform vec4 rCut; uniform vec2 uViewport; uniform float uOccOn, uBias, uCardAlpha, uSweep; varying float vWZ;
 void main() {
   if (uOccOn > .5 && vWZ < 0.) {
     vec2 sp = vec2(gl_FragCoord.x, uViewport.y - gl_FragCoord.y) / uViewport;
@@ -53,8 +53,14 @@ void main() {
   diffuseColor *= texture2D(map, vMapUv, uBias);
 #endif`);
     fs = fs.replace('#include <dithering_fragment>', opts.glass
-      ? '#include <dithering_fragment>\n gl_FragColor.a = uCardAlpha * mix(.4, 1., gl_FragColor.a);'
-      : '#include <dithering_fragment>\n gl_FragColor.a *= uCardAlpha;');
+      ? '#include <dithering_fragment>\n gl_FragColor.a = uCardAlpha * mix(.1, 1., gl_FragColor.a);'
+      : `#include <dithering_fragment>
+  #ifdef USE_MAP
+  { float d = vMapUv.x * .75 + (1. - vMapUv.y) * .45 - uSweep;
+    float sw = exp(-d * d * 36.) * .32 + exp(-d * d * 400.) * .25;
+    gl_FragColor.rgb += vec3(sw) * gl_FragColor.a; }
+  #endif
+  gl_FragColor.a *= uCardAlpha;`);
     sh.fragmentShader = fs;
   };
 }
@@ -112,7 +118,7 @@ uniform sampler2D tColor, tDepth, tBloom;
 uniform vec2 uRes; uniform vec4 uBox; uniform float uNear, uFar, uD, uR, uAperture, uOmega, uDpr, uBloom;
 varying vec2 vUv;
 float zWorldAt(vec2 uv, out float raw){ raw = texture2D(tDepth, uv).x; return uD + perspectiveDepthToViewZ(raw, uNear, uFar); }
-float cocOf(float raw, float zw){ return raw >= .99999 ? 0. : clamp((uR - zw) / uR, 0., 2.) * uAperture * uDpr; }
+float cocOf(float raw, float zw){ return raw >= .99999 ? 0. : clamp((uR * .8 - zw) / uR, 0., 2.) * uAperture * uDpr; }
 vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 void main(){
   vec4 c0 = texture2D(tColor, vUv);
@@ -243,14 +249,14 @@ export class HeroCards {
   private buildCards(count: number) {
     this.rigs.forEach((r) => { this.scene.remove(r.glass, r.front, r.back, r.glow); });
     this.rigs = [];
-    const cw = this.mobile ? 104 : 176, chh = this.mobile ? 66 : 108, rad = this.mobile ? 12 : 20, depth = this.mobile ? 3 : 5;
+    const cw = this.mobile ? 104 : 176, chh = this.mobile ? 66 : 108, rad = this.mobile ? 12 : 20, depth = this.mobile ? 2 : 3;
     this.cw = cw; this.chh = chh;
-    const slab = new THREE.ExtrudeGeometry(roundedRect(cw - 4, chh - 4, rad), { depth, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.6, bevelSegments: 3, curveSegments: 8 });
+    const slab = new THREE.ExtrudeGeometry(roundedRect(cw - 4, chh - 4, rad), { depth, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 1.2, bevelSegments: 3, curveSegments: 8 });
     slab.translate(0, 0, -depth / 2);
     const plane = new THREE.PlaneGeometry(cw * (512 / 488), chh * (320 / 296)); // texture has a 12px transparent margin
     const font = getComputedStyle(document.body).fontFamily || 'Inter Tight, system-ui, sans-serif';
     for (let i = 0; i < count; i++) {
-      const bias = { value: 0 }, alpha = { value: 1 };
+      const bias = { value: 0 }, alpha = { value: 1 }, sweep = { value: 0.5 };
       const glassMat = new THREE.MeshPhysicalMaterial({
         color: 0xdfe8e3, metalness: 0, roughness: 0.15, transmission: 1, thickness: depth * 1.6, ior: 1.45,
         clearcoat: 1, clearcoatRoughness: 0.08, iridescence: 0.22, iridescenceIOR: 1.3, iridescenceThicknessRange: [120, 420],
@@ -261,14 +267,15 @@ export class HeroCards {
       const frontMat = new THREE.MeshBasicMaterial({ map: face, transparent: true, depthWrite: false });
       const backMat = new THREE.MeshBasicMaterial({ map: face, transparent: true, depthWrite: false, color: 0x808080 });
       const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2.4, 2.4, 2.4) });
-      [frontMat, backMat, glowMat].forEach((m) => patch(m, { bias, alpha }));
+      [frontMat, backMat].forEach((m) => patch(m, { bias, alpha, sweep }));
+      patch(glowMat, { bias, alpha });
       const glass = new THREE.Mesh(slab, glassMat);
       const front = new THREE.Mesh(plane, frontMat);
       const back = new THREE.Mesh(plane, backMat);
       const glow = new THREE.Mesh(plane, glowMat);
       glow.layers.set(LAYER_GLOW);
       for (const m of [glass, front, back, glow]) { m.matrixAutoUpdate = false; m.frustumCulled = false; this.scene.add(m); }
-      this.rigs.push({ glass, front, back, glow, glassMat, frontMat, backMat, glowMat, bias, alpha });
+      this.rigs.push({ glass, front, back, glow, glassMat, frontMat, backMat, glowMat, bias, alpha, sweep });
     }
   }
 
@@ -314,7 +321,7 @@ export class HeroCards {
     const shown = new Set<number>();
     const flipY = new THREE.Matrix4().makeRotationY(Math.PI);
     const zOff = (z: number) => new THREE.Matrix4().makeTranslation(0, 0, z);
-    const slabFront = this.mobile ? 2.6 : 3.6;
+    const slabFront = (this.mobile ? 1 : 1.5) + 0.8 + 0.7; // half depth + bevel + gap: faces sit just in front of the glass
     for (const c of o.cards) {
       const r = this.rigs[c.i]; if (!r) continue;
       shown.add(c.i);
@@ -322,9 +329,12 @@ export class HeroCards {
       r.front.matrix.copy(c.m).multiply(zOff(slabFront));
       r.glow.matrix.copy(r.front.matrix);
       r.back.matrix.copy(c.m).multiply(zOff(-slabFront)).multiply(flipY);
-      r.alpha.value = c.alpha; r.bias.value = c.lod;
+      r.alpha.value = c.alpha; r.bias.value = c.lod; r.sweep.value = c.sweep;
       for (const m of [r.glass, r.front, r.back, r.glow]) { m.visible = c.alpha > 0.003; m.matrixWorld.copy(m.matrix); }
-      if (location.search.includes('noglass')) r.glass.visible = false;
+      // explicit draw order: back-to-front by card depth; within a card, far face → glass → near face
+      const facing = c.m.elements[10] >= 0; // card's +z axis points at the camera
+      const base = 1000 + Math.round(c.m.elements[14]) * 4;
+      r.back.renderOrder = base + (facing ? 0 : 2); r.glass.renderOrder = base + 1; r.front.renderOrder = base + (facing ? 2 : 0); r.glow.renderOrder = base + 3;
     }
     this.rigs.forEach((r, i) => { if (!shown.has(i)) [r.glass, r.front, r.back, r.glow].forEach((m) => (m.visible = false)); });
 
@@ -339,7 +349,6 @@ export class HeroCards {
     const pad = 60 * d;
     this.post.uniforms.uBox.value.set(box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad);
     const ren = this.renderer;
-    const DBG = location.search;
     // 1) chart-line layer → quarter-res target → two separable Gaussian passes (wide, then wider)
     ren.setClearColor(0, 0);
     this.camera.layers.set(LAYER_GLOW);
@@ -361,7 +370,7 @@ export class HeroCards {
     // 3) DOF + motion blur + bloom → screen
     const P = this.post.uniforms;
     P.tColor.value = this.rt.texture; P.tDepth.value = this.rt.depthTexture; P.tBloom.value = this.rtBlurB.texture;
-    P.uR.value = o.R; P.uAperture.value = o.dof && !DBG.includes('nopost') ? 4.2 : 0; P.uOmega.value = o.motionBlur ? o.omega : 0;
+    P.uR.value = o.R; P.uAperture.value = o.dof ? 3.2 : 0; P.uOmega.value = o.motionBlur ? o.omega : 0;
     ren.setRenderTarget(null); ren.clear(true, true, true);
     ren.render(this.postScene, this.orthoCam);
   }
