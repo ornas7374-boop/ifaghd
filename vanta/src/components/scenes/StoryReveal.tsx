@@ -1,64 +1,56 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import { gsap, MQ, seg } from '@/lib/gsap';
-import ScreenFit from '../ui/ScreenFit';
-import { PortfolioScreen } from '../ui/PhoneScreens';
+import { gsap, pinScrub } from '@/lib/gsap';
+import { E, seg, op, tf, css } from '@/lib/math';
+import { STORY, HEAD, paths, series } from '@/lib/data';
 
-const LINE = 'One trader turned $10,000 into $1.2M by sharing every move. Today 1,154 people invest alongside him.';
-const HEAD = 'The next Warren Buffett will be found on Vanta';
+const RISE = paths(series(40, 5, 0.2), 200, 90);
+export const STORY_VH = 300;
 
-/** SCENE 5 — story line, phone rise, scrubbed word-by-word headline. */
+/** SCENE 5 — story line blurs in word by word, the phone rises, the headline resolves word by word. */
 export default function StoryReveal() {
-  const root = useRef<HTMLElement>(null);
+  const sec = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = root.current!; const q = gsap.utils.selector(el);
-    const mm = gsap.matchMedia();
-    mm.add(MQ.full, () => {
-      const small = q('.st-small .w') as HTMLElement[];
-      const words = q('.st-head .w') as HTMLElement[];
-      const pe = gsap.parseEase('power3.out'), e2 = gsap.parseEase('power2.inOut');
-      const proxy = { p: 0 };
-      const render = (p: number) => {
-        small.forEach((w, i) => {
-          const t = pe(seg(p, 0.02 + i * 0.006, 0.1 + i * 0.006));
-          gsap.set(w, { opacity: t, filter: `blur(${8 * (1 - t)}px)`, y: 6 * (1 - t) });
-        });
-        const rise = pe(seg(p, 0.06, 0.42));
-        const out = e2(seg(p, 0.82, 1));
-        gsap.set('.st-phone', { yPercent: 0, y: `${(1 - rise) * 60 - out * 14}vh`, rotate: 4 * (1 - rise), scale: 1 - 0.3 * out, opacity: 1 - out });
-        words.forEach((w, i) => {
-          const t = seg(p, 0.36 + i * 0.045, 0.46 + i * 0.045);
-          gsap.set(w, { opacity: 0.15 + 0.85 * t, filter: `blur(${6 * (1 - t)}px)` });
-        });
-        gsap.set('.st-small', { opacity: 1 - out * 0.6 });
-      };
-      const tw = gsap.to(proxy, { p: 1, ease: 'none', onUpdate: () => render(proxy.p),
-        scrollTrigger: { trigger: el, start: 'top top', end: '+=220%', pin: true, scrub: 1, anticipatePin: 1 } });
-      render(0);
-      return () => { tw.scrollTrigger?.kill(); tw.kill(); };
-    });
-    mm.add(MQ.static, () => {
-      gsap.from(q('.st-phone'), { y: 80, opacity: 0, duration: 1.2, scrollTrigger: { trigger: el, start: 'top 60%' } });
-    });
-    return () => mm.revert();
+    const p = pinScrub(sec.current!, pin.current!, STORY_VH);
+    const root = pin.current!;
+    const storyW = Array.from(root.querySelectorAll<HTMLElement>('.story-line span'));
+    const headW = Array.from(root.querySelectorAll<HTMLElement>('.story-head span'));
+    const rise = root.querySelector<HTMLElement>('.rise');
+    let visible = false;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    io.observe(root);
+    const tick = () => {
+      if (!visible) return;
+      const v = p.proxy.p;
+      storyW.forEach((w, i) => { const a = E.p3o(seg(v, 0.01 + i * 0.006, 0.05 + i * 0.006)); op(w, a); css(w, 'filter', a < 0.99 ? `blur(${(6 * (1 - a)).toFixed(2)}px)` : 'none'); });
+      const pr = E.p3o(seg(v, 0.06, 0.34)), pe = seg(v, 0.82, 1);
+      tf(rise, `translate3d(-50%,${((1 - pr) * 60).toFixed(2)}vh,0) rotate(${(4 * (1 - pr)).toFixed(2)}deg) scale(${(1 - 0.25 * pe).toFixed(3)})`);
+      op(rise, 1 - pe);
+      headW.forEach((w, i) => { const a = seg(v, 0.36 + i * 0.045, 0.44 + i * 0.045); op(w, 0.15 + 0.85 * a); css(w, 'filter', a < 0.99 ? `blur(${(6 * (1 - a)).toFixed(2)}px)` : 'none'); });
+    };
+    gsap.ticker.add(tick);
+    return () => { gsap.ticker.remove(tick); io.disconnect(); p.kill(); };
   }, []);
 
   return (
-    <section ref={root} data-nav="light" className="relative flex h-screen min-h-[640px] w-full overflow-hidden bg-bg-light text-ink">
-      <p className="st-small absolute left-4 top-[16vh] max-w-[300px] text-[15px] leading-[1.5] text-ink-muted md:left-8">
-        {LINE.split(' ').map((w, i) => <span key={i} className="w inline-block whitespace-pre">{w} </span>)}
-      </p>
-      <h2 className="st-head absolute left-4 right-4 top-[28vh] text-[clamp(40px,5.6vw,88px)] md:right-auto md:max-w-[52vw] font-medium leading-[1.0] tracking-[-0.045em] md:left-8">
-        {HEAD.split(' ').map((w, i) => <span key={i} className="w inline-block whitespace-pre">{w} </span>)}
-      </h2>
-      <div className="st-phone absolute bottom-[-16vh] left-1/2 aspect-[520/678] h-[84vh] -translate-x-1/2 md:left-[74%]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="media/hand-phone.png" alt="Hand holding a phone running the Vanta app" className="pointer-events-none absolute inset-0 h-full w-full" />
-        <div className="absolute overflow-hidden" style={{ left: '29.6%', top: '5.6%', width: '43.1%', height: '69.9%', borderRadius: '13% / 6%' }}>
-          <ScreenFit><PortfolioScreen /></ScreenFit>
+    <section ref={sec} className="light relative h-screen" data-nav="light">
+      <div ref={pin} className="light absolute inset-0 h-screen overflow-hidden">
+        <p className="story-line">{STORY.split(' ').map((w, i) => <span key={i}>{w}&nbsp;</span>)}</p>
+        <h2 className="story-head">{HEAD.split(' ').map((w, i) => <span key={i}>{w}&nbsp;</span>)}</h2>
+        <div className="rise">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="media/phone-rise.webp" alt="Hand holding a phone with the Vanta app" />
+          <div className="rise-ui">
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#8a8a8a' }}><span>Vanta</span><span>Following</span></div>
+            <div className="bal tnum">$24,310</div>
+            <div className="up">▲ 12.4% this year</div>
+            <svg viewBox="0 0 200 90" style={{ width: '100%', height: '28%', marginTop: '10%' }} preserveAspectRatio="none"><path d={RISE.area} fill="rgba(52,210,123,.2)" /><path d={RISE.line} fill="none" stroke="#34D27B" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>
+            <div style={{ marginTop: '10%', color: '#8a8a8a' }}>Top fund this week</div>
+            <div style={{ fontSize: '1.4em', marginTop: '.3em' }}>Hale Value Fund</div>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="media/phone-rise-fingers.webp" alt="" />
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="media/hand-phone-fingers.png" alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
       </div>
     </section>
   );

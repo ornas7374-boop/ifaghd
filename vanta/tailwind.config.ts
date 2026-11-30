@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss';
 
-// Design tokens mirror the CSS variables in src/app/globals.css
+// Design tokens — the same values live as CSS variables in src/app/globals.css
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
@@ -10,19 +10,21 @@ const config: Config = {
         'bg-dark-2': 'var(--bg-dark-2)',
         'bg-light': 'var(--bg-light)',
         haze: 'var(--haze)',
-        ink: { DEFAULT: 'var(--text-on-light)', muted: 'var(--text-on-light-muted)' },
-        snow: { DEFAULT: 'var(--text-on-dark)', muted: 'var(--text-on-dark-muted)' },
-        up: 'var(--accent-green)',
-        down: 'var(--accent-red)',
+        'on-dark': { DEFAULT: 'var(--t-dark)', muted: 'var(--t-dark-m)' },
+        'on-light': { DEFAULT: 'var(--t-light)', muted: 'var(--t-light-m)' },
+        up: 'var(--green)',
+        down: 'var(--red)',
+        glass: { DEFAULT: 'var(--glass)', border: 'var(--glass-b)' },
       },
-      fontFamily: { sans: ['"Inter Tight Variable"', 'Inter Tight', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['var(--font)'] },
       fontSize: {
-        body: ['15px', { lineHeight: '1.55' }],
-        headline: ['clamp(36px, 4.4vw, 64px)', { lineHeight: '1.05', letterSpacing: '-0.03em', fontWeight: '500' }],
-        bignum: ['clamp(64px, 8.4vw, 120px)', { lineHeight: '1', letterSpacing: '-0.04em', fontWeight: '300' }],
+        body: ['15px', { lineHeight: '1.5' }],
+        headline: ['clamp(44px, 4.4vw, 64px)', { lineHeight: '1.05', letterSpacing: '-0.03em', fontWeight: '500' }],
+        bignum: ['clamp(72px, 8.4vw, 120px)', { lineHeight: '1', letterSpacing: '-0.045em', fontWeight: '300' }],
       },
-      borderRadius: { card: '20px', panel: '28px' },
-      transitionTimingFunction: { expo: 'cubic-bezier(0.87, 0, 0.13, 1)', out3: 'cubic-bezier(0.215, 0.61, 0.355, 1)' },
+      borderRadius: { card: '20px', panel: '28px', pill: '999px' },
+      spacing: { gutter: 'var(--gutter)' },
+      transitionTimingFunction: { out: 'var(--ease-out)', io: 'var(--ease-io)' },
     },
   },
   plugins: [],

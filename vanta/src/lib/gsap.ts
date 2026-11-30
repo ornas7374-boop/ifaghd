@@ -1,26 +1,28 @@
 'use client';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText } from 'gsap/SplitText';
 
 if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger, SplitText);
-  gsap.defaults({ ease: 'power3.out', duration: 1 });
+  gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
 }
+export { gsap, ScrollTrigger };
 
-export { gsap, ScrollTrigger, SplitText };
+export const reducedMotion = () => typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const isMobile = () => typeof window !== 'undefined' && innerWidth < 768;
 
-/** Desktop + motion allowed → full cinematic mode. Otherwise "static" (mobile / reduced motion). */
-export const MQ = {
-  full: '(min-width: 768px) and (prefers-reduced-motion: no-preference)',
-  static: '(max-width: 767px), (prefers-reduced-motion: reduce)',
-};
-
-export const isFullMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia(MQ.full).matches;
-
-export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-/** Local 0..1 progress of p inside [a, b]. */
-export const seg = (p: number, a: number, b: number) => clamp01((p - a) / (b - a));
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/**
+ * Pins `trigger` for (heightVh − 100)vh and scrubs a 0..1 proxy (scrub: 1, anticipatePin: 1).
+ * Returns the live proxy; read proxy.p every frame.
+ */
+export function pinScrub(trigger: HTMLElement, pin: HTMLElement, heightVh: number) {
+  const proxy = { p: 0 };
+  const tween = gsap.to(proxy, {
+    p: 1, ease: 'none',
+    scrollTrigger: {
+      trigger, pin, start: 'top top', end: () => `+=${((heightVh - 100) / 100) * innerHeight}`,
+      scrub: reducedMotion() ? true : 1, anticipatePin: 1, invalidateOnRefresh: true,
+    },
+  });
+  return { proxy, kill: () => { tween.scrollTrigger?.kill(); tween.kill(); }, st: () => tween.scrollTrigger! };
+}

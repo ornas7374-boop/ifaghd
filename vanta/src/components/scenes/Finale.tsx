@@ -1,107 +1,99 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import { gsap, MQ, seg, lerp } from '@/lib/gsap';
-import { coverMap } from '@/lib/cover';
-import GlowRing from '../effects/GlowRing';
-import { PhoneFrame, ProfileScreen, OrderScreen, BalancesScreen } from '../ui/PhoneScreens';
-import ScreenFit from '../ui/ScreenFit';
+import { gsap, pinScrub, reducedMotion } from '@/lib/gsap';
+import { E, cover, lerp, pt, seg, op, tf, css } from '@/lib/math';
+import GlowRing from '../ui/GlowRing';
 
-const MAN_WIDE = [330, 445]; // man's position in finale-wide.jpg (px)
+export const FINALE_VH = 300;
 
-/** SCENE 10 — curtain reveal, then camera zoom-out from the hilltop to the wide sea of clouds. */
+/**
+ * SCENE 10 — curtain reveal, then the camera zooms out: hilltop close-up → mid → wide sea of clouds,
+ * grass foreground at 1.3× parallax, drifting mist, a soft glowing ring behind the man, and the phone
+ * stepping through profile → order → balances. Top corners fade from rounded to square (opacity only).
+ */
 export default function Finale() {
-  const root = useRef<HTMLElement>(null);
+  const sec = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = root.current!; const q = gsap.utils.selector(el);
-    const mm = gsap.matchMedia();
-    mm.add(MQ.full, () => {
-      const e2 = gsap.parseEase('power2.inOut'), e3 = gsap.parseEase('power3.out'), ex = gsap.parseEase('expo.inOut');
-      let origin = '24% 58%';
-      const layout = () => {
-        const W = innerWidth, H = innerHeight;
-        const m = coverMap(W, H, 1376, 768);
-        const [mx, my] = m.pt(MAN_WIDE[0], MAN_WIDE[1]);
-        origin = `${mx}px ${my}px`;
-        const R = Math.min(W, H) * 0.42;
-        gsap.set('.fn-ring', { left: mx - R, top: my - R * 1.25, width: R * 2, height: R * 2 });
-        gsap.set('.fn-wide', { transformOrigin: origin });
-      };
-      layout(); addEventListener('resize', layout);
-
-      // curtain: panel rises with top corners 28 → 0
-      const curtain = gsap.fromTo('.fn-panel', { borderTopLeftRadius: 28, borderTopRightRadius: 28 }, {
-        borderTopLeftRadius: 0, borderTopRightRadius: 0, ease: 'none',
-        scrollTrigger: { trigger: el, start: 'top bottom', end: 'top top', scrub: 1 },
-      });
-      const inner = gsap.fromTo('.fn-inner', { yPercent: -18, scale: 1.08 }, {
-        yPercent: 0, scale: 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top top', scrub: 1 },
-      });
-
-      const screens = q('.fn-screen') as HTMLElement[];
-      const proxy = { p: 0 };
-      const render = (p: number) => {
-        const z = ex(seg(p, 0.42, 1));
-        const xf = e2(seg(p, 0.42, 0.68));
-        gsap.set('.fn-close', { scale: lerp(1, 0.82, z), opacity: 1 - xf, filter: `blur(${4 * xf}px)` });
-        gsap.set('.fn-wide', { scale: lerp(1.6, 1, z), y: `${lerp(6, 0, z)}vh`, opacity: xf });
-        gsap.set('.fn-grass', { y: `${lerp(0, 46, z) * 1.3}vh`, scale: lerp(1.15, 1.35, z), opacity: 1 - seg(p, 0.85, 1) });
-        gsap.set('.fn-mist', { xPercent: lerp(-6, 8, p), opacity: 0.25 + 0.35 * xf });
-        gsap.set('.fn-ring', { opacity: e3(seg(p, 0.62, 0.95)), scale: lerp(0.6, 1, e3(seg(p, 0.6, 1))) });
-        const ph = e3(seg(p, 0.02, 0.2));
-        gsap.set('.fn-phone', { x: `${(1 - ph) * 30}vw`, opacity: ph, rotate: 6 * (1 - ph), scale: lerp(1, 0.86, z) });
-        const s12 = e2(seg(p, 0.24, 0.36)), s23 = e2(seg(p, 0.66, 0.78));
-        gsap.set(screens[0], { xPercent: -100 * s12, opacity: 1 - s12 * 0.6 });
-        gsap.set(screens[1], { xPercent: 100 * (1 - s12) - 100 * s23, opacity: 1 });
-        gsap.set(screens[2], { xPercent: 100 * (1 - s23) });
-        const hl = e3(seg(p, 0.55, 0.8));
-        gsap.set('.fn-line', { yPercent: 105 * (1 - hl), stagger: 0 });
-        gsap.set('.fn-link', { opacity: e3(seg(p, 0.75, 0.9)) });
-      };
-      const tw = gsap.to(proxy, { p: 1, ease: 'none', onUpdate: () => render(proxy.p),
-        scrollTrigger: { trigger: el, start: 'top top', end: '+=220%', pin: true, scrub: 1, anticipatePin: 1 } });
-      render(0);
-      return () => { removeEventListener('resize', layout); [curtain, inner, tw].forEach((t) => { t.scrollTrigger?.kill(); t.kill(); }); };
-    });
-    return () => mm.revert();
+    const p = pinScrub(sec.current!, pin.current!, FINALE_VH);
+    const root = pin.current!; const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const panel = q('.f-panel'), fClose = q('.f-close'), fMid = q('.f-mid'), fWide = q('.f-wide'), grass = q('.f-grass'), mist = q('.f-mist');
+    const ring = q('.f-ring'), phone = q('.fphone'), link = q('.fhead a');
+    const screens = Array.from(root.querySelectorAll<HTMLElement>('.fscr'));
+    const heads = Array.from(root.querySelectorAll<HTMLElement>('.fh'));
+    const corners = Array.from(root.querySelectorAll<HTMLElement>('.f-corner'));
+    const RM = reducedMotion();
+    let W = innerWidth, H = innerHeight, R = 1;
+    const layout = () => { W = innerWidth; H = innerHeight; R = H * 0.17; css(ring, 'width', `${2 * R}px`); css(ring, 'height', `${2 * R}px`); };
+    layout(); addEventListener('resize', layout);
+    let visible = false;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    io.observe(root);
+    const tick = () => {
+      if (!visible) return;
+      const v = p.proxy.p, T = performance.now() / 1000;
+      const r = E.p3o(seg(v, 0, 0.25));
+      tf(panel, `translate3d(0,${((1 - r) * 100).toFixed(2)}%,0)`);
+      corners.forEach((c) => op(c, 1 - r));
+      const zo = E.sm(seg(v, 0.6, 1));
+      tf(fClose, `scale(${lerp(1.1, 1, seg(v, 0.2, 0.62)).toFixed(4)})`);
+      op(fClose, 1 - seg(v, 0.6, 0.72));
+      tf(fMid, `scale(${lerp(1.45, 1.05, seg(v, 0.6, 0.86)).toFixed(4)})`);
+      op(fMid, seg(v, 0.6, 0.7) * (1 - seg(v, 0.78, 0.88)));
+      const wsc = lerp(1.6, 1, zo);
+      tf(fWide, `scale(${wsc.toFixed(4)})`);
+      op(fWide, seg(v, 0.78, 0.88));
+      tf(grass, `translate3d(0,${(seg(v, 0.55, 1) * 45 * 1.3).toFixed(2)}vh,0) scale(${lerp(1.15, 1, zo).toFixed(3)})`);
+      op(grass, 0.92 * (1 - seg(v, 0.75, 0.95)));
+      tf(mist, `translate3d(${((RM ? 0 : Math.sin(T * 0.15) * 30) - v * 60).toFixed(1)}px,0,0)`);
+      // ring behind the man in the wide shot, scaling with the zoom
+      const rw = cover(W, H, 0.5), O = [W * 0.24, H * 0.58];
+      const P = pt(rw, 0.245, 0.56), Pc = [O[0] + (P[0] - O[0]) * wsc, O[1] + (P[1] - O[1]) * wsc];
+      tf(ring, `translate3d(${(Pc[0] - R).toFixed(1)}px,${(Pc[1] - R).toFixed(1)}px,0) scale(${wsc.toFixed(4)})`);
+      op(ring, seg(v, 0.82, 0.95));
+      op(phone, seg(v, 0.25, 0.33)); tf(phone, `translate3d(0,${((1 - E.p3o(seg(v, 0.25, 0.4))) * 40).toFixed(1)}px,0)`);
+      const scr = v < 0.45 ? 0 : v < 0.72 ? 1 : 2;
+      screens.forEach((e, i) => e.classList.toggle('on', i === scr));
+      heads.forEach((e, i) => tf(e, `translate3d(0,${(105 * (1 - E.p3o(seg(v, 0.84 + i * 0.03, 0.95 + i * 0.03)))).toFixed(1)}%,0)`));
+      op(link, seg(v, 0.93, 1));
+      sec.current!.dataset.nav = v > 0.18 ? 'dark' : 'light';
+    };
+    gsap.ticker.add(tick);
+    return () => { gsap.ticker.remove(tick); io.disconnect(); removeEventListener('resize', layout); p.kill(); };
   }, []);
 
   return (
-    <section ref={root} id="launch" data-nav="dark" className="relative h-screen min-h-[600px] w-full bg-bg-light">
-      <div className="fn-panel absolute inset-0 overflow-hidden bg-bg-dark">
-        <div className="fn-inner absolute inset-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="media/finale-wide.jpg" alt="Wide view: a man relaxing on a chair above a sea of clouds and a lake" className="fn-wide absolute inset-0 h-full w-full object-cover" style={{ opacity: 0 }} />
-          <div className="fn-ring full-only absolute mix-blend-screen" style={{ opacity: 0 }}>
-            <div className="absolute inset-[-10%] rounded-full bg-[radial-gradient(closest-side,rgba(255,240,220,.0)_70%,rgba(255,236,210,.35)_86%,rgba(255,236,210,0)_100%)] blur-xl" />
-            <GlowRing className="h-full w-full" stroke={2} />
+    <section ref={sec} id="finale" className="light relative h-screen" data-nav="light">
+      <div ref={pin} className="absolute inset-0 h-screen overflow-hidden" style={{ background: 'var(--bg-light)' }}>
+        <div className="f-panel">
+          <div className="fimg f-close" style={{ backgroundImage: 'url(media/finale-close.webp)' }} role="img" aria-label="A man relaxing on a chair on a grassy hilltop" />
+          <div className="fimg f-mid" style={{ backgroundImage: 'url(media/finale-mid.webp)', opacity: 0, transformOrigin: '39% 61%' }} />
+          <div className="fimg f-wide" style={{ backgroundImage: 'url(media/finale-wide.webp)', opacity: 0, transformOrigin: '24% 58%' }} role="img" aria-label="Wide view over a lake and a sea of clouds" />
+          <GlowRing className="f-ring" />
+          <div className="f-mist" />
+          <div className="f-grass" />
+          <div className="layer" style={{ background: 'linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,0) 45%)' }} />
+          <div className="fphone">
+            <div className="fscr s1 on">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="media/creator-3.webp" alt="" /><b>Liam Carter</b><span style={{ opacity: 0.8 }}>Carter Momentum Fund</span>
+              <span style={{ marginTop: 14, padding: '8px 18px', borderRadius: 999, background: 'rgba(255,255,255,.18)' }}>Follow</span>
+            </div>
+            <div className="fscr s2"><div style={{ fontSize: 16, fontWeight: 600 }}>Buy Carter Momentum</div>
+              <div className="fld"><span>Amount</span><b className="tnum">$500.00</b></div><div className="fld"><span>Units</span><b className="tnum">18.42</b></div>
+              <div className="fld"><span>Fee</span><b className="tnum">$0.00</b></div><div className="send">Send Order</div></div>
+            <div className="fscr s3"><div style={{ color: '#6b6b6b' }}>Balance</div>
+              <div className="tnum bal3" style={{ fontSize: 26, fontWeight: 300, letterSpacing: '-.03em', margin: '4px 0 14px' }}>$18,318.31</div>
+              <div className="row"><span className="ic" style={{ background: '#111' }}>C</span><span>Carter Momentum</span><span>$4,792.64</span></div>
+              <div className="row"><span className="ic" style={{ background: '#2f7d55' }}>H</span><span>Hale Value</span><span>$6,095.58</span></div>
+              <div className="row"><span className="ic" style={{ background: '#b8452f' }}>R</span><span>Reyes Global</span><span>$7,430.09</span></div></div>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="media/finale-close.jpg" alt="Close-up: a man relaxing on a modern chair on a grassy hilltop" className="fn-close full-only absolute inset-0 h-full w-full object-cover" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="media/mist.webp" alt="" aria-hidden className="fn-mist pointer-events-none absolute -left-[10%] top-[30%] w-[120%] opacity-40 mix-blend-screen" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="media/grass-foreground.webp" alt="" aria-hidden className="fn-grass full-only pointer-events-none absolute -bottom-[16vh] -left-[5%] w-[110%] origin-bottom blur-[5px]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10" />
-        </div>
-
-        <div className="fn-phone absolute right-[6vw] top-1/2 hidden w-[min(20vw,300px)] -translate-y-1/2 md:block">
-          <PhoneFrame>
-            <div className="fn-screen absolute inset-0"><Scaled><ProfileScreen /></Scaled></div>
-            <div className="fn-screen absolute inset-0"><Scaled><OrderScreen /></Scaled></div>
-            <div className="fn-screen absolute inset-0"><Scaled><BalancesScreen /></Scaled></div>
-          </PhoneFrame>
-        </div>
-
-        <div className="absolute bottom-10 left-4 max-w-[560px] md:left-8">
-          <h2 className="headline text-snow">
-            <span className="block overflow-hidden"><span className="fn-line block">Access the world&rsquo;s</span></span>
-            <span className="block overflow-hidden"><span className="fn-line block">capital with a tap.</span></span>
-          </h2>
-          <a href="#launch" className="fn-link mt-5 inline-flex items-center gap-2 text-[15px] text-snow/80 underline-offset-4 hover:underline">Launch your fund <span aria-hidden>→</span></a>
+          <div className="fhead" id="finale-cta">
+            <h2><span className="mask-line"><span className="fh" style={{ transform: 'translateY(105%)' }}>Access the world&apos;s</span></span><span className="mask-line"><span className="fh" style={{ transform: 'translateY(105%)' }}>capital with a tap.</span></span></h2>
+            <a href="#top">Launch your fund →</a>
+          </div>
+          <div className="corner f-corner tl" style={{ opacity: 1 }} /><div className="corner f-corner tr" style={{ opacity: 1 }} />
         </div>
       </div>
     </section>
   );
 }
-
-function Scaled({ children }: { children: React.ReactNode }) { return <ScreenFit>{children}</ScreenFit>; }

@@ -1,28 +1,29 @@
 'use client';
 import Lenis from 'lenis';
-import { gsap, ScrollTrigger } from './gsap';
+import { gsap, ScrollTrigger, reducedMotion } from './gsap';
 
-/** Shared scroll velocity (px/frame, smoothed) for streaks + marquee. */
-export const scrollState = { velocity: 0, lenis: null as Lenis | null };
+/** Shared scroll velocity (px/s, smoothed) and direction for streaks + marquee. */
+export const scrollState = { velocity: 0, dir: 1, lenis: null as Lenis | null };
 
-export function initSmoothScroll(full: boolean) {
-  if (!full) {
+export function initSmoothScroll() {
+  let last = scrollY, lastT = performance.now();
+  const track = () => {
+    const now = performance.now(), dt = Math.max(1, now - lastT) / 1000;
+    const v = (scrollY - last) / dt; last = scrollY; lastT = now;
+    scrollState.velocity += (v - scrollState.velocity) * 0.15;
+    if (Math.abs(scrollState.velocity) > 20) scrollState.dir = Math.sign(scrollState.velocity);
+  };
+  gsap.ticker.add(track);
+  if (reducedMotion()) {
     const onScroll = () => ScrollTrigger.update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => { gsap.ticker.remove(track); removeEventListener('scroll', onScroll); };
   }
-  const lenis = new Lenis({ lerp: 0.08, smoothWheel: true, wheelMultiplier: 0.9 });
+  const lenis = new Lenis({ lerp: 0.08, smoothWheel: true });
   scrollState.lenis = lenis;
-  lenis.on('scroll', (l: Lenis) => {
-    scrollState.velocity = l.velocity;
-    ScrollTrigger.update();
-  });
+  lenis.on('scroll', ScrollTrigger.update);
   const raf = (time: number) => lenis.raf(time * 1000);
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
-  return () => {
-    gsap.ticker.remove(raf);
-    lenis.destroy();
-    scrollState.lenis = null;
-  };
+  return () => { gsap.ticker.remove(raf); gsap.ticker.remove(track); lenis.destroy(); scrollState.lenis = null; };
 }

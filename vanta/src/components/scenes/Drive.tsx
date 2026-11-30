@@ -1,19 +1,26 @@
 'use client';
-import DitherShader from '../effects/DitherShader';
+import { useRef } from 'react';
+import { E, seg, op, tf } from '@/lib/math';
+import { useStageFrame } from '../stage/StageContext';
 import Earnings from './Earnings';
 
-/** SCENE 3 — THE DRIVE. Video through the dither shader; scroll only drives the transition. */
+/**
+ * SCENE 3 — THE DRIVE. The footage itself is media/drive.mp4 rendered as a Three.js VideoTexture by the
+ * compositor (dither-in, 8px → 0 horizontal motion blur, ±1.5px camera shake — see DitherShader).
+ * This component owns the overlay copy, which rises when the colour returns.
+ */
 export default function Drive() {
+  const e3 = useRef<HTMLDivElement>(null);
+  const cap = useRef<HTMLDivElement>(null);
+  useStageFrame(({ t2, t3 }) => {
+    const in3 = E.p3o(seg(t2, 0.85, 1)), out3 = seg(t3, 0.12, 0.35);
+    op(e3.current, in3 * (1 - out3)); tf(e3.current, `translate3d(0,${(1 - in3) * 24}px,0)`);
+    op(cap.current, in3 * (1 - out3));
+  });
   return (
-    <div data-layer="drive" className="layer z-[3] bg-bg-dark" style={{ opacity: 0 }}>
-      <div className="drive-shake absolute -inset-2">
-        {/* PLACEHOLDER: /media/drive.mp4 is a generated pan — replace with real car-interior footage */}
-        <DitherShader id="drive" video="media/drive.mp4" poster="media/drive-poster.jpg" size={[1600, 900]} initial={{ zoom: 1.15, blurX: 8 }} />
-      </div>
-      <div className="vignette pointer-events-none absolute inset-0" />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,rgba(0,0,0,.55)_0%,rgba(0,0,0,.15)_45%,transparent_70%)]" />
-      <Earnings tone="light" cls="drive-earn" amount="100,000" subs="300" />
-      <div className="drive-cap absolute bottom-8 left-4 text-[clamp(28px,3vw,44px)] font-medium tracking-[-0.03em] text-snow md:left-8">Monetize your strategy.</div>
-    </div>
+    <>
+      <Earnings ref={e3} className="e3" amount="100,000" subs="300" />
+      <div ref={cap} className="caption" style={{ opacity: 0 }}><span className="mask-line"><span>Monetize your strategy.</span></span></div>
+    </>
   );
 }

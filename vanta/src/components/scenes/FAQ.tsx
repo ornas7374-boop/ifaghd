@@ -1,39 +1,38 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { gsap } from '@/lib/gsap';
-import { faqs } from '@/lib/data';
+import { useEffect, useRef } from 'react';
+import { gsap, ScrollTrigger } from '@/lib/gsap';
+import { QA } from '@/lib/data';
 
-/** SCENE 9 — accordion: GSAP height auto (.4s power2.inOut), + rotates 45°, items fade up stagger .05. */
+/**
+ * SCENE 9 — FAQ. Items fade up (stagger .05) on enter; the accordion opens with GSAP height:auto
+ * (.4s power2.inOut) and the + turns 45°. The height tween is the one layout animation on the page:
+ * it only runs on click, never while scrolling.
+ */
 export default function FAQ() {
   const root = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState<number | null>(0);
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from('.faq-item', { y: 24, opacity: 0, duration: 0.9, stagger: 0.05, scrollTrigger: { trigger: '.faq-list', start: 'top 80%', once: true } });
-      gsap.set('.faq-body', { height: 0 }); gsap.set('.faq-body-0', { height: 'auto' }); gsap.set('.faq-icon-0', { rotate: 45 });
-    }, root);
-    return () => ctx.revert();
-  }, []);
-  const toggle = (i: number) => {
-    const next = open === i ? null : i;
-    faqs.forEach((_, j) => {
-      const on = j === next;
-      gsap.to(`.faq-body-${j}`, { height: on ? 'auto' : 0, duration: 0.4, ease: 'power2.inOut' });
-      gsap.to(`.faq-icon-${j}`, { rotate: on ? 45 : 0, duration: 0.4, ease: 'power2.inOut' });
+    const items = root.current!.querySelectorAll('.qa');
+    const st = ScrollTrigger.create({
+      trigger: root.current, start: 'top 80%', once: true,
+      onEnter: () => gsap.fromTo(items, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.05, ease: 'power3.out' }),
     });
-    setOpen(next);
+    return () => st.kill();
+  }, []);
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const b = e.currentTarget, qa = b.parentElement!, a = qa.querySelector('.a')!, plus = qa.querySelector('.plus');
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open));
+    gsap.to(a, { height: open ? 'auto' : 0, duration: 0.4, ease: 'power2.inOut', onComplete: () => ScrollTrigger.refresh() });
+    gsap.to(plus, { rotate: open ? 45 : 0, duration: 0.4, ease: 'power2.inOut' });
   };
   return (
-    <section ref={root} data-nav="light" className="grid gap-10 bg-bg-light px-4 pb-[22vh] pt-[16vh] text-ink md:grid-cols-[1fr_1.4fr] md:px-8">
-      <h2 className="headline reveal-lines max-w-[360px]">Most Asked Questions.</h2>
-      <div className="faq-list border-t border-black/10">
-        {faqs.map((f, i) => (
-          <div key={f.q} className="faq-item border-b border-black/10">
-            <button className="flex w-full items-center justify-between gap-6 py-6 text-left text-[18px] font-medium tracking-[-0.02em]" aria-expanded={open === i} onClick={() => toggle(i)}>
-              {f.q}
-              <svg className={`faq-icon-${i} shrink-0`} width="18" height="18" viewBox="0 0 18 18" aria-hidden><path d="M9 2v14M2 9h14" stroke="currentColor" strokeWidth="1.5" /></svg>
-            </button>
-            <div className={`faq-body faq-body-${i} overflow-hidden`}><p className="max-w-[560px] pb-6 text-body text-ink-muted">{f.a}</p></div>
+    <section ref={root} id="faq" className="band light faq" data-nav="light">
+      <h2>Most Asked<br />Questions.</h2>
+      <div>
+        {QA.map(([q, a]) => (
+          <div key={q} className="qa">
+            <button type="button" aria-expanded="false" onClick={toggle}><span>{q}</span><span className="plus" aria-hidden>+</span></button>
+            <div className="a"><p>{a}</p></div>
           </div>
         ))}
       </div>

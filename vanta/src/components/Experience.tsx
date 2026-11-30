@@ -1,10 +1,9 @@
 'use client';
 import { useEffect } from 'react';
-import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap';
-import { initSmoothScroll } from '@/lib/scroll';
+import { gsap, ScrollTrigger } from '@/lib/gsap';
+import { initSmoothScroll, scrollState } from '@/lib/scroll';
 import Nav from './ui/Nav';
-import FilmGrain from './effects/FilmGrain';
-import Stage from './Stage';
+import MasterStage from './stage/MasterStage';
 import StoryReveal from './scenes/StoryReveal';
 import Creators from './scenes/Creators';
 import Stats from './scenes/Stats';
@@ -17,53 +16,52 @@ export default function Experience() {
   useEffect(() => {
     history.scrollRestoration = 'manual';
     scrollTo(0, 0);
-    const full = matchMedia(MQ.full).matches;
-    const stopScroll = initSmoothScroll(full);
+    const stop = initSmoothScroll();
 
-    // Line-mask reveals: split by lines, yPercent 100 → 0, stagger .06
-    const splits: SplitText[] = [];
-    document.fonts.ready.then(() => {
-      gsap.utils.toArray<HTMLElement>('.reveal-lines').forEach((node) => {
-        const s = SplitText.create(node, { type: 'lines', mask: 'lines', linesClass: 'split-line' });
-        splits.push(s);
-        const inHero = !!node.closest('[data-layer=hero]');
-        gsap.from(s.lines, {
-          yPercent: 100, duration: 1.2, ease: 'power3.out', stagger: 0.06, delay: inHero ? 0.5 : 0,
-          scrollTrigger: inHero ? undefined : { trigger: node, start: 'top 85%', once: true },
-        });
-      });
-      ScrollTrigger.refresh();
-    });
-
-    // Nav theme: whichever [data-nav] section sits under the nav wins
-    const sections = () => Array.from(document.querySelectorAll<HTMLElement>('[data-nav]'));
-    let list = sections();
+    // nav theme: the section under the nav wins
     const html = document.documentElement;
     const tick = () => {
       let theme = 'dark';
-      for (const s of list) { const r = s.getBoundingClientRect(); if (r.top <= 40 && r.bottom > 40) theme = s.dataset.nav!; }
-      if (html.dataset.navTheme !== theme) html.dataset.navTheme = theme;
+      document.querySelectorAll<HTMLElement>('[data-nav]').forEach((s) => {
+        if (s === html) return;
+        const r = s.getBoundingClientRect();
+        if (r.top <= 38 && r.bottom > 38) theme = s.dataset.nav!;
+      });
+      if (html.dataset.nav !== theme) html.dataset.nav = theme;
     };
     gsap.ticker.add(tick);
-    const onR = () => { list = sections(); };
-    addEventListener('resize', onR);
-    return () => { stopScroll(); gsap.ticker.remove(tick); removeEventListener('resize', onR); splits.forEach((s) => s.revert()); };
+
+    // in-page links: let Lenis glide (or jump under reduced motion)
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement).closest('a[href^="#"]');
+      if (!a) return;
+      e.preventDefault();
+      const id = a.getAttribute('href')!.slice(1);
+      let y = 0;
+      if (id === 'finale-cta') { const fin = document.getElementById('finale'); const st = ScrollTrigger.getAll().find((t) => t.trigger === fin); y = st ? st.end - 2 : document.body.scrollHeight; }
+      else if (id !== 'top') { const el = document.getElementById(id); if (el) y = el.getBoundingClientRect().top + scrollY; }
+      if (scrollState.lenis) scrollState.lenis.scrollTo(y, { duration: 2.4 }); else scrollTo(0, y);
+    };
+    document.addEventListener('click', onClick);
+
+    document.fonts?.ready.then(() => ScrollTrigger.refresh());
+    addEventListener('load', () => ScrollTrigger.refresh());
+    return () => { stop(); gsap.ticker.remove(tick); document.removeEventListener('click', onClick); };
   }, []);
 
   return (
-    <main className="relative">
+    <>
       <Nav />
-      <Stage />
-      <div className="relative bg-bg-light">
+      <main>
+        <MasterStage />
         <StoryReveal />
         <Creators />
         <Stats />
         <Marquee />
         <FAQ />
-      </div>
-      <Finale />
+        <Finale />
+      </main>
       <Footer />
-      <FilmGrain />
-    </main>
+    </>
   );
 }

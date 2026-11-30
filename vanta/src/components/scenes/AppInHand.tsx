@@ -1,88 +1,119 @@
 'use client';
-import HalftoneShader from '../effects/HalftoneShader';
-import { PortfolioScreen } from '../ui/PhoneScreens';
-import { smoothPath, walk } from '@/lib/data';
-import { coverMap, quadMatrix } from '@/lib/cover';
+import { useRef } from 'react';
+import { E, lerp, seg, op, tf, css, pt } from '@/lib/math';
+import { quadMatrix } from '@/lib/quad';
+import { CHIPS, PHONE_Q, paths, series, spark } from '@/lib/data';
+import { useStageFrame } from '../stage/StageContext';
 
-export const PHONE_QUAD: [number, number][] = [[953, 311], [1063, 314], [1001, 629], [891, 625]]; // TL TR BR BL (image px)
-/** Static mode crops toward the phone. */
-export const APP_STATIC_FOCUS = 0.74;
+const BIG = paths(series(70, 7, 0.22), 1000, 500, 0.15);
+const UI = paths(series(40, 21, 0.18), 200, 90);
 
-/** Places the HTML screen + fingers over the photographed phone for a given cover crop. */
-export function placePhoneUI(root: HTMLElement, W: number, H: number, focusX: number) {
-  const am = coverMap(W, H, 1376, 768, focusX, 0.5);
-  const screen = root.querySelector<HTMLElement>('.app-screen')!;
-  screen.style.transform = quadMatrix(390, 844, PHONE_QUAD.map(([x, y]) => am.pt(x, y)));
-  const [fx, fy] = am.pt(840, 280);
-  const f = root.querySelector<HTMLElement>('.app-fingers')!;
-  Object.assign(f.style, { transform: `translate(${fx}px, ${fy}px)`, width: `${280 * am.s}px`, height: `${488 * am.s}px` });
-  return am;
-}
-
-export const CHIPS = [
-  { label: 'Dubai', img: 'media/investors/inv-2.jpg', x: -250, y: -170 },
-  { label: 'Coinbase', img: 'media/investors/inv-5.jpg', x: 190, y: -230 },
-  { label: '+12.4%', img: 'media/creators/brooker.jpg', x: 230, y: -20, up: true },
-  { label: 'NVDA ×3', img: 'media/investors/inv-1.jpg', x: -290, y: 60 },
-  { label: 'London', img: 'media/investors/inv-3.jpg', x: 200, y: 170 },
-  { label: '+$842', img: 'media/investors/inv-4.jpg', x: -200, y: 220, up: true },
-];
-
-/** SCENE 2 — APP IN HAND. Real HTML UI composited onto the photographed phone; fingers re-layered on top. */
+/**
+ * SCENE 2 — APP IN HAND. Real HTML phone UI mapped onto the photographed phone (matrix3d homography),
+ * fingers re-layered on top, a glowing area chart drawn behind the hand, glass chips flying out of the phone.
+ * Everything here moves with transform/opacity only; geometry is set on resize.
+ */
 export default function AppInHand() {
-  const d = smoothPath(walk(5, 24, 1.4).map((v) => 0.25 + v * 0.6), 1000, 420);
+  const root = useRef<HTMLDivElement>(null);
+  const widths = useRef<number[]>([]);
+
+  useStageFrame((f) => {
+    const r = root.current!; const q = (s: string) => r.querySelector<HTMLElement>(s);
+    const { s, t1, t2, pScale, rPhone, MOB, KK, RM, T } = f;
+    const on2 = s > 100 && s < 250;
+    const host = q('.screen-host'), wrap = q('.chart-wrap'), cap = q('.cap2');
+    const chips = Array.from(r.querySelectorAll<HTMLElement>('.chip'));
+    css(host, 'visibility', on2 ? 'visible' : 'hidden'); css(wrap, 'visibility', on2 ? 'visible' : 'hidden');
+    if (!on2) { chips.forEach((c) => op(c, 0)); op(cap, 0); return; }
+    const out2 = seg(t2, 0, 0.08);
+    op(host, seg(t1, 0.74, 0.84) * (1 - out2));
+    tf(host, `scale(${pScale.toFixed(4)})`);
+    tf(wrap, `scale(${pScale.toFixed(4)})`);
+    // chart draws left → right: a transform-only wipe (clip translates in, content translates back)
+    const draw = E.sm(seg(s, 142, 182));
+    tf(q('.chart-clip'), `translate3d(${(-(1 - draw) * 100).toFixed(2)}%,0,0)`);
+    tf(q('.chart-clip > div'), `translate3d(${((1 - draw) * 100).toFixed(2)}%,0,0)`);
+    op(q('.big-area'), seg(s, 165, 190));
+    op(wrap, seg(s, 138, 152) * (1 - out2));
+    const pc = pt(rPhone, 0.71, 0.6);
+    chips.forEach((c, i) => {
+      const ci = E.p3o(seg(s, 150 + i * 5, 168 + i * 5));
+      const kx = MOB ? 0.55 : KK;
+      const { x: ox, y: oy } = CHIPS[i];
+      const fl = RM ? 0 : Math.sin(T * 1.1 + i * 1.7) * 6;
+      tf(c, `translate3d(${(pc[0] + ox * kx * ci - (widths.current[i] || 0) / 2).toFixed(1)}px,${(pc[1] + oy * kx * ci + fl - 18).toFixed(1)}px,0) scale(${lerp(0.6, 1, ci).toFixed(3)})`);
+      op(c, ci * (1 - out2));
+    });
+    op(cap, seg(s, 148, 162) * (1 - out2));
+    const sw = E.p3o(seg(s, 188, 200));
+    tf(q('.cap2a'), `translate3d(0,${-105 * sw}%,0)`); tf(q('.cap2b'), `translate3d(0,${105 * (1 - sw)}%,0)`);
+  }, ({ rPhone }) => {
+    const r = root.current!; const q = (s: string) => r.querySelector<HTMLElement>(s);
+    tf(q('.ui'), quadMatrix(230, 500, PHONE_Q.map(([u, v]) => pt(rPhone, u, v))));
+    const fg = q('.fingers')!;
+    Object.assign(fg.style, { left: rPhone.x + 'px', top: rPhone.y + 'px', width: rPhone.w + 'px', height: rPhone.h + 'px' });
+    const wrap = q('.chart-wrap')!;
+    wrap.style.setProperty('-webkit-mask-size', `${rPhone.w}px ${rPhone.h}px`); wrap.style.setProperty('mask-size', `${rPhone.w}px ${rPhone.h}px`);
+    wrap.style.setProperty('-webkit-mask-position', `${rPhone.x}px ${rPhone.y}px`); wrap.style.setProperty('mask-position', `${rPhone.x}px ${rPhone.y}px`);
+    const [cx0, cy0] = pt(rPhone, 0.42, 0.22), [cx1, cy1] = pt(rPhone, 1.02, 0.92);
+    Object.assign(q('.chart-clip')!.style, { left: cx0 + 'px', top: cy0 + 'px', width: cx1 - cx0 + 'px', height: cy1 - cy0 + 'px' });
+    widths.current = Array.from(r.querySelectorAll<HTMLElement>('.chip')).map((c) => c.offsetWidth);
+  });
+
   return (
-    <div data-layer="app" className="layer z-[2] bg-bg-dark" style={{ opacity: 0 }}>
-      <div className="app-world absolute inset-0">
-        <HalftoneShader id="app" src="media/phone-hand.jpg" mask="media/phone-hand-mask.png" size={[1376, 768]}
-          fallbackHalftone="media/phone-halftone.png" fallbackPosition={`${APP_STATIC_FOCUS * 100}% 50%`} alt="Man in profile looking down at a phone"
-          initial={{ cell: 28, useMask: 1, alphaDots: 0, focusX: 0.62 }} />
-
-        {/* glowing area chart BEHIND the phone: masked by the inverted phone+hand mask */}
-        <div className="app-chart full-only pointer-events-none absolute" data-img-rect="760,250,1376,700">
-          <svg viewBox="0 0 1000 440" preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-hidden>
+    <div ref={root} className="contents">
+      <div className="chart-wrap" aria-hidden>
+        <div className="chart-clip"><div>
+          <svg viewBox="0 0 1000 500" preserveAspectRatio="none">
             <defs>
-              <linearGradient id="bigArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#34D27B" stopOpacity=".42" /><stop offset=".55" stopColor="#1f8a4f" stopOpacity=".12" /><stop offset="1" stopColor="#34D27B" stopOpacity="0" /></linearGradient>
-              <linearGradient id="edgeFade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".3" stopColor="#fff" stopOpacity="1" /><stop offset=".9" stopColor="#fff" stopOpacity="1" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-              <mask id="edgeMask" maskContentUnits="userSpaceOnUse"><rect x="-50" y="-100" width="1100" height="640" fill="url(#edgeFade)" /></mask>
+              <linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#34D27B" stopOpacity=".45" /><stop offset="1" stopColor="#34D27B" stopOpacity="0" /></linearGradient>
+              <filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="20" /></filter>
             </defs>
-            <g mask="url(#edgeMask)">
-            <path className="app-chart-fill" d={`${d} L1000,440 L0,440 Z`} fill="url(#bigArea)" opacity="0" />
-            <path className="app-chart-glow" d={d} fill="none" stroke="#34D27B" strokeWidth="10" opacity="0" style={{ filter: 'blur(20px)' }} />
-            <path className="app-chart-line" d={d} fill="none" stroke="#5CF09B" strokeWidth="2.5" pathLength={1} strokeDasharray="1" strokeDashoffset="1" />
-            </g>
+            <path className="big-area" d={BIG.area} fill="url(#gArea)" style={{ opacity: 0 }} />
+            <path d={BIG.line} fill="none" stroke="#34D27B" strokeWidth="16" filter="url(#glow)" opacity=".8" />
+            <path d={BIG.line} fill="none" stroke="#5CF09A" strokeWidth="3" vectorEffect="non-scaling-stroke" />
           </svg>
-        </div>
-
-        {/* phone screen (390×844 UI → quad via matrix3d) */}
-        <div className="app-screen absolute left-0 top-0 origin-top-left overflow-hidden" style={{ width: 390, height: 844, borderRadius: 54 }}>
-          <PortfolioScreen />
-        </div>
-        {/* fingers back on top of the HTML screen */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="app-fingers pointer-events-none absolute left-0 top-0 origin-top-left" src="media/phone-hand-fingers.png" alt="" aria-hidden width={280} height={488} />
-
-        <div className="app-chips full-only pointer-events-none absolute left-0 top-0 h-0 w-0">
-          {CHIPS.map((c) => (
-            <div key={c.label} className="app-chip absolute left-0 top-0" style={{ opacity: 0 }}>
-              <div className="app-chip-float">
-              <div className="glass flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-[13px] text-snow">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.img} alt="" className="h-6 w-6 rounded-full object-cover" />
-                <span className={c.up ? 'tnum text-up' : ''}>{c.label}</span>
-              </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        </div></div>
       </div>
-      <div className="vignette pointer-events-none absolute inset-0" />
-      <div className="absolute bottom-8 left-4 md:left-8">
-        <div className="eyebrow mb-3 text-snow-muted">Autopilot investing</div>
-        <div className="relative h-[1.1em] overflow-hidden text-[clamp(28px,3vw,44px)] font-medium tracking-[-0.03em] text-snow">
-          <div className="cap-a">Pick your stocks.</div>
-          <div className="cap-b absolute inset-0 translate-y-full">Users invest.</div>
+      <div className="screen-host">
+        <div className="ui">
+          <div className="t"><span>9:41</span><span>●●● ▮</span></div>
+          <div style={{ marginTop: 16, color: '#8a8a8a' }}>Portfolio</div>
+          <div className="bal tnum">$1,826</div>
+          <div className="chg tnum">▲ $84.20 (4.8%) today</div>
+          <svg viewBox="0 0 200 90" preserveAspectRatio="none"><path d={UI.area} fill="rgba(52,210,123,.18)" /><path d={UI.line} fill="none" stroke="#34D27B" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>
+          <div style={{ display: 'flex', gap: 6, color: '#8a8a8a', fontSize: 8, justifyContent: 'space-between', marginBottom: 10 }}><span>1D</span><span style={{ color: '#fff' }}>1W</span><span>1M</span><span>1Y</span><span>ALL</span></div>
+          <div className="pos"><span className="ic" style={{ background: '#2b2b2b' }}>A</span><span>Apex Growth<br /><span style={{ color: '#8a8a8a' }}>12 shares</span></span><span className="tnum">$642<br /><span className="up">+3.1%</span></span></div>
+          <div className="pos"><span className="ic" style={{ background: '#103d28', color: '#34D27B' }}>N</span><span>Northwind AI<br /><span style={{ color: '#8a8a8a' }}>8 shares</span></span><span className="tnum">$518<br /><span className="up">+6.4%</span></span></div>
+          <div className="pos"><span className="ic" style={{ background: '#3b1414', color: '#ff4d4d' }}>K</span><span>Kestrel Energy<br /><span style={{ color: '#8a8a8a' }}>20 shares</span></span><span className="tnum">$366<br /><span className="dn">−1.2%</span></span></div>
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="fingers" src="media/phone-hand-fingers.webp" alt="" />
+      </div>
+      <div className="chips">
+        {CHIPS.map((c, i) => {
+          if (c.k === 'card') {
+            const [a, b, d] = c.t.split('|');
+            return (
+              <div key={c.t} className="chip mini">
+                <div className="row"><b>{a}</b><span className="up">{d}</span></div>
+                <div className="px tnum">{b}</div>
+                <svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points={spark(i * 31 + 5, 1)} fill="none" stroke="#34D27B" strokeWidth="1.6" vectorEffect="non-scaling-stroke" /></svg>
+              </div>
+            );
+          }
+          return (
+            <div key={c.t} className="chip">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {c.k === 'img' ? <img src={c.v} alt="" /> : c.k === 'g' ? <i style={{ background: 'rgba(52,210,123,.2)', color: '#34D27B' }}>▲</i> : <i style={{ background: c.v, color: '#fff' }}>{c.k}</i>}
+              <span className={c.k === 'g' ? 'up' : ''}>{c.t}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="caption cap2" style={{ opacity: 0 }}>
+        <span className="mask-line"><span className="cap2a">Pick your stocks.</span></span>
+        <span className="mask-line" style={{ marginTop: '-1.12em' }}><span className="cap2b" style={{ transform: 'translateY(105%)' }}>Users invest.</span></span>
       </div>
     </div>
   );
