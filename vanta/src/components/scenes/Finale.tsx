@@ -14,7 +14,7 @@ export const FINALE_VH = 300;
 export default function Finale() {
   const sec = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const p = pinScrub(sec.current!, pin.current!, FINALE_VH);
+    const p = pinScrub(sec.current!, sec.current!, FINALE_VH);
     const root = pin.current!; const q = (s: string) => root.querySelector<HTMLElement>(s)!;
     const panel = q('.f-panel'), fClose = q('.f-close'), fMid = q('.f-mid'), fWide = q('.f-wide'), grass = q('.f-grass'), mist = q('.f-mist');
     const ring = q('.f-ring'), phone = q('.fphone'), link = q('.fhead a');

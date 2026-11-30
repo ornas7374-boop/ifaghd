@@ -56,7 +56,7 @@ export default function MasterStage() {
     layout();
     addEventListener('resize', layout);
 
-    const pin = pinScrub(section.current!, stage.current!, MASTER_VH);
+    const pin = pinScrub(section.current!, section.current!, MASTER_VH);
     let visible = true;
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { rootMargin: '50px' });
     io.observe(stage.current!);

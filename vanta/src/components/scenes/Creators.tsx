@@ -14,7 +14,7 @@ export const CREATORS_VH = 420;
 export default function Creators() {
   const sec = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const p = pinScrub(sec.current!, pin.current!, CREATORS_VH);
+    const p = pinScrub(sec.current!, sec.current!, CREATORS_VH);
     const root = pin.current!;
     const crc = Array.from(root.querySelectorAll<HTMLElement>('.crc'));
     const slides = crc.map((c) => c.querySelector<HTMLElement>('.panel .slide')!);

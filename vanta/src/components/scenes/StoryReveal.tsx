@@ -11,7 +11,7 @@ export const STORY_VH = 300;
 export default function StoryReveal() {
   const sec = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const p = pinScrub(sec.current!, pin.current!, STORY_VH);
+    const p = pinScrub(sec.current!, sec.current!, STORY_VH);
     const root = pin.current!;
     const storyW = Array.from(root.querySelectorAll<HTMLElement>('.story-line span'));
     const headW = Array.from(root.querySelectorAll<HTMLElement>('.story-head span'));
