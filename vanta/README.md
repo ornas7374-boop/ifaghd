@@ -1,43 +1,60 @@
 # Vanta — cinematic scroll landing (placeholder brand)
 
-Next.js 14 (App Router) · TypeScript · Tailwind 3 · GSAP 3.13 + ScrollTrigger + SplitText · Lenis (lerp 0.08) · OGL (WebGL2)
+Production rebuild of the HTML/WebGL prototype in Next.js 14 (App Router) · TypeScript · Tailwind ·
+GSAP ScrollTrigger (scrub 1, pin, anticipatePin 1) · Lenis (lerp 0.08) · Three.js.
 
 ```bash
 cd vanta
 npm install
-npm run dev        # http://localhost:3100
+npm run dev      # http://localhost:3100
 npm run build && npm start
 ```
 
-## Scroll map (~1,350vh total on desktop)
-| Section | Scroll | Component |
+## Timing = the prototype's app.js
+Every scroll window is copied 1:1. Pinned section heights (pin length = height − 100vh):
+
+| Section | Height | Windows (in vh of master scroll, or 0..1 of section) |
 |---|---|---|
-| Master pinned stage: Hero → T1 halftone fly-through → App in hand → T2 dither dip → Drive → T3 arc wipe → Earnings → T4 shrink-to-card | 750vh | `Stage.tsx` + `scenes/Hero, AppInHand, Drive, ArcReveal` |
-| Story line + phone rise + scrubbed headline | 220vh pin | `scenes/StoryReveal.tsx` |
-| Creator cards: rise → fan → expand, horizontal | 320vh pin | `scenes/Creators.tsx` |
-| Stats / Marquee / FAQ | flow | `scenes/Stats, Marquee, FAQ` |
-| Finale: curtain → zoom-out | 220vh pin | `scenes/Finale.tsx` |
+| Master stage (scenes 1–4) | 800vh | t1 60–140 · t2 230–300 · t3 370–470 · s4 470–620 · t4 620–700 |
+| Story | 300vh | words .01+i·.006 · phone .06–.34 · headline .36+i·.045 · out .82–1 |
+| Creators | 420vh | rise i·.012 · fan .12–.24 · focus .28–.96 |
+| Finale | 300vh | curtain 0–.25 · screens .45/.72 · zoom .6–1 · headline .84 |
 
-The stage is **one** ScrollTrigger (`scrub: 1`) driving one progress value. Every layer is a pure function of it
-(`render(p)` in `Stage.tsx`), so the scene budget lives in the `T` table. Change the numbers there to retime anything.
+`src/components/stage/MasterStage.tsx` computes the shared frame (s, t1…t4, rects) once per tick;
+each stage scene registers a frame function with `useStageFrame`.
 
-## Effect library (`src/components/effects`)
-- `mediaShader.ts`: one WebGL fragment shader: **halftone** (round dots, radius from luminance, source colour, random dropout, sharp-mask), **Bayer 4×4 dither**, zoom, horizontal motion blur, saturation, darken. Layers register in `shaders` by id; timelines tween `shaders.get(id).state`.
-- `HalftoneShader.tsx` / `DitherShader.tsx`: React wrappers (image / video source) with static fallbacks.
-- `SpeedStreaks.tsx`: canvas streaks, speed from Lenis velocity, intensity via `data-intensity`.
-- `GlowRing.tsx`: SVG ring with glow + bloom (arc wipe + finale).
-- `FilmGrain.tsx`: 24fps noise overlay at 6%.
+## Components
+| Spec name | File |
+|---|---|
+| Hero | `scenes/Hero.tsx` + `webgl/HeroCards.ts` |
+| HalftoneShader / DitherShader | `webgl/HalftoneShader.ts`, `webgl/DitherShader.ts` (GLSL, unchanged from app.js) |
+| (compositor) | `webgl/Compositor.ts`: Three.js ShaderMaterial; drive footage is a `VideoTexture` |
+| SpeedStreaks, GlowRing | `ui/SpeedStreaks.tsx`, `ui/GlowRing.tsx` |
+| AppInHand, Drive, ArcReveal, ShrinkToCard | `scenes/*.tsx` |
+| StoryReveal, Creators, Stats, Marquee, FAQ, Finale | `scenes/*.tsx` |
 
-The phone UI in Scene 2 is real HTML mapped onto the photographed phone with a `matrix3d` homography
-(`lib/cover.ts → quadMatrix`). The fingers are re-layered on top from `phone-hand-fingers.png`.
+Tokens: CSS variables in `src/app/globals.css`, mirrored in `tailwind.config.ts`.
 
-## Modes
-- **Full** (`min-width:768px` + motion allowed): Lenis, pinning, shaders.
-- **Static** (mobile or `prefers-reduced-motion`): no pinning/shaders. Scenes stack at 100svh, the halftone PNG crossfades over the photo, creator cards stack vertically. Counters, line reveals and the marquee stay.
+## Hero cards (Three.js)
+- 18 cards (3 rows × 6, facing outward), continuous turn + faster quarter-orbit over the first 60vh.
+- `MeshPhysicalMaterial`: transmission 1, roughness .15, clearcoat 1, iridescence .22. The halftone portrait is drawn
+  inside the same scene as an opaque backdrop, so the glass actually refracts it.
+- Faces are `CanvasTexture`s (ticker, price, % change, glowing line) + the prototype's diagonal light sweep.
+- Occlusion: `hero-cutout.webp` discards any card fragment behind the head plane.
+- Post: one gather pass for depth of field (front sharp, back soft) and rotational motion blur
+  (screen velocity = ω·z); bloom from a separate layer that only holds the chart lines.
+- Mobile: 12 cards, no DOF, no motion blur. DPR capped at 1.5. Off-screen scenes skip rendering.
 
-## Placeholder assets: replace before launch
-Everything in `public/media` comes from `scripts/prepare-assets.py` (re-run with `npm run assets <uploads_dir>`).
-- `drive.mp4`: **generated pan over a still**, not car footage. Replace with the real car-interior clip (same name, 16:9; update `size` in `Drive.tsx`).
-- `creators/*.mp4`: Ken Burns loops from stills. Replace with real talking-to-camera clips (3:4).
-- `phone-hand-mask.png`, `*-fingers.png`, `hand-phone.png`, `grass-foreground.webp`, `mist.webp`: auto-keyed cut-outs; hand-mask them for production.
-- Creator names, investor names, stats, FAQ answers and earnings are **fake**. Investor names are fictional on purpose; don't pair real people's names with other people's photos.
+## Motion rules
+- Scroll animation uses transform / opacity / filter only. The haze arc is a moving circle element (not an
+  animated clip-path); rounded corners fade in as overlays (no animated border-radius); the chart draws with a
+  transform wipe. The FAQ's `height: auto` tween is the one layout animation, and it runs on click only.
+- No film grain.
+- `prefers-reduced-motion`: no smoothing, no halftone/dither, no orbit or blur; scenes crossfade.
+
+## Placeholders — replace before launch
+- `public/media/drive.mp4`: **generated stand-in** (slow push over `mountains.webp`). Swap in the real drive
+  footage with the same name; `drive-poster.jpg` is shown until it plays.
+- Creator videos: none were supplied. Add `public/media/creators/<name>.mp4` and set `video` on that creator in
+  `src/lib/data.ts`; the card then lazy-loads an autoplay/muted/loop clip instead of the still.
+- All names, funds and figures are sample content.
