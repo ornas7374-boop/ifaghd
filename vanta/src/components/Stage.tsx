@@ -58,7 +58,7 @@ export default function Stage() {
         const chart = $('.app-chart');
         Object.assign(chart.style, {
           left: `${cx0}px`, top: `${cy0}px`, width: `${cx1 - cx0}px`, height: `${cy1 - cy0}px`,
-          maskImage: 'url(/media/phone-hand-mask-inv.png)', webkitMaskImage: 'url(/media/phone-hand-mask-inv.png)',
+          maskImage: 'url(media/phone-hand-mask-inv.png)', webkitMaskImage: 'url(media/phone-hand-mask-inv.png)',
           maskSize: `${am.w}px ${am.h}px`, webkitMaskSize: `${am.w}px ${am.h}px`,
           maskPosition: `${am.ox - cx0}px ${am.oy - cy0}px`, webkitMaskPosition: `${am.ox - cx0}px ${am.oy - cy0}px`,
           maskRepeat: 'no-repeat', webkitMaskRepeat: 'no-repeat',

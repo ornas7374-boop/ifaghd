@@ -54,7 +54,7 @@ export function ProfileScreen() {
       <div className="relative h-[46%] bg-[radial-gradient(120%_90%_at_50%_0%,#ff4d4d_0%,#b3121b_45%,#2a0507_100%)]">
         <Status />
         <div className="absolute inset-x-0 bottom-0 flex flex-col items-center translate-y-1/2">
-          <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-[#120606] bg-cover bg-center" style={{ backgroundImage: 'url(/media/creators/brooker.jpg)' }} />
+          <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-[#120606] bg-cover bg-center" style={{ backgroundImage: 'url(media/creators/brooker.jpg)' }} />
         </div>
       </div>
       <div className="mt-16 px-6 text-center">

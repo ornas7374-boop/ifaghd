@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 3100",
     "lint": "next lint",
-    "assets": "python3 -I scripts/prepare-assets.py"
+    "assets": "python3 -I scripts/prepare-assets.py",
+    "export": "EXPORT=1 next build && node scripts/export-artifact.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.0",

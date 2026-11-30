@@ -20,7 +20,7 @@ export default function Hero() {
   return (
     <div data-layer="hero" className="layer z-[1] bg-bg-dark">
       <div className="hero-img absolute inset-0">
-        <HalftoneShader id="hero" src="/media/hero-portrait.jpg" size={[1376, 768]} fallbackHalftone="/media/hero-halftone.png"
+        <HalftoneShader id="hero" src="media/hero-portrait.jpg" size={[1376, 768]} fallbackHalftone="media/hero-halftone.png"
           alt="Side-lit portrait of a man looking up and to the right" initial={{ cell: 24, dropout: 0.8, focusX: 0.62 }} />
       </div>
 

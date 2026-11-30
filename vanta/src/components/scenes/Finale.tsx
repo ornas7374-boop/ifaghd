@@ -70,17 +70,17 @@ export default function Finale() {
       <div className="fn-panel absolute inset-0 overflow-hidden bg-bg-dark">
         <div className="fn-inner absolute inset-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/media/finale-wide.jpg" alt="Wide view: a man relaxing on a chair above a sea of clouds and a lake" className="fn-wide absolute inset-0 h-full w-full object-cover" style={{ opacity: 0 }} />
+          <img src="media/finale-wide.jpg" alt="Wide view: a man relaxing on a chair above a sea of clouds and a lake" className="fn-wide absolute inset-0 h-full w-full object-cover" style={{ opacity: 0 }} />
           <div className="fn-ring full-only absolute mix-blend-screen" style={{ opacity: 0 }}>
             <div className="absolute inset-[-10%] rounded-full bg-[radial-gradient(closest-side,rgba(255,240,220,.0)_70%,rgba(255,236,210,.35)_86%,rgba(255,236,210,0)_100%)] blur-xl" />
             <GlowRing className="h-full w-full" stroke={2} />
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/media/finale-close.jpg" alt="Close-up: a man relaxing on a modern chair on a grassy hilltop" className="fn-close full-only absolute inset-0 h-full w-full object-cover" />
+          <img src="media/finale-close.jpg" alt="Close-up: a man relaxing on a modern chair on a grassy hilltop" className="fn-close full-only absolute inset-0 h-full w-full object-cover" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/media/mist.webp" alt="" aria-hidden className="fn-mist pointer-events-none absolute -left-[10%] top-[30%] w-[120%] opacity-40 mix-blend-screen" />
+          <img src="media/mist.webp" alt="" aria-hidden className="fn-mist pointer-events-none absolute -left-[10%] top-[30%] w-[120%] opacity-40 mix-blend-screen" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/media/grass-foreground.webp" alt="" aria-hidden className="fn-grass full-only pointer-events-none absolute -bottom-[16vh] -left-[5%] w-[110%] origin-bottom blur-[5px]" />
+          <img src="media/grass-foreground.webp" alt="" aria-hidden className="fn-grass full-only pointer-events-none absolute -bottom-[16vh] -left-[5%] w-[110%] origin-bottom blur-[5px]" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10" />
         </div>
 

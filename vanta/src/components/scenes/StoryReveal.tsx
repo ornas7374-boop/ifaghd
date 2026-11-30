@@ -53,12 +53,12 @@ export default function StoryReveal() {
       </h2>
       <div className="st-phone absolute bottom-[-16vh] left-1/2 aspect-[520/678] h-[84vh] -translate-x-1/2 md:left-[74%]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/media/hand-phone.png" alt="Hand holding a phone running the Vanta app" className="pointer-events-none absolute inset-0 h-full w-full" />
+        <img src="media/hand-phone.png" alt="Hand holding a phone running the Vanta app" className="pointer-events-none absolute inset-0 h-full w-full" />
         <div className="absolute overflow-hidden" style={{ left: '29.6%', top: '5.6%', width: '43.1%', height: '69.9%', borderRadius: '13% / 6%' }}>
           <ScreenFit><PortfolioScreen /></ScreenFit>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/media/hand-phone-fingers.png" alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
+        <img src="media/hand-phone-fingers.png" alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
       </div>
     </section>
   );

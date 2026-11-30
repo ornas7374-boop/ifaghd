@@ -20,12 +20,12 @@ export function placePhoneUI(root: HTMLElement, W: number, H: number, focusX: nu
 }
 
 export const CHIPS = [
-  { label: 'Dubai', img: '/media/investors/inv-2.jpg', x: -250, y: -170 },
-  { label: 'Coinbase', img: '/media/investors/inv-5.jpg', x: 190, y: -230 },
-  { label: '+12.4%', img: '/media/creators/brooker.jpg', x: 230, y: -20, up: true },
-  { label: 'NVDA ×3', img: '/media/investors/inv-1.jpg', x: -290, y: 60 },
-  { label: 'London', img: '/media/investors/inv-3.jpg', x: 200, y: 170 },
-  { label: '+$842', img: '/media/investors/inv-4.jpg', x: -200, y: 220, up: true },
+  { label: 'Dubai', img: 'media/investors/inv-2.jpg', x: -250, y: -170 },
+  { label: 'Coinbase', img: 'media/investors/inv-5.jpg', x: 190, y: -230 },
+  { label: '+12.4%', img: 'media/creators/brooker.jpg', x: 230, y: -20, up: true },
+  { label: 'NVDA ×3', img: 'media/investors/inv-1.jpg', x: -290, y: 60 },
+  { label: 'London', img: 'media/investors/inv-3.jpg', x: 200, y: 170 },
+  { label: '+$842', img: 'media/investors/inv-4.jpg', x: -200, y: 220, up: true },
 ];
 
 /** SCENE 2 — APP IN HAND. Real HTML UI composited onto the photographed phone; fingers re-layered on top. */
@@ -34,8 +34,8 @@ export default function AppInHand() {
   return (
     <div data-layer="app" className="layer z-[2] bg-bg-dark" style={{ opacity: 0 }}>
       <div className="app-world absolute inset-0">
-        <HalftoneShader id="app" src="/media/phone-hand.jpg" mask="/media/phone-hand-mask.png" size={[1376, 768]}
-          fallbackHalftone="/media/phone-halftone.png" fallbackPosition={`${APP_STATIC_FOCUS * 100}% 50%`} alt="Man in profile looking down at a phone"
+        <HalftoneShader id="app" src="media/phone-hand.jpg" mask="media/phone-hand-mask.png" size={[1376, 768]}
+          fallbackHalftone="media/phone-halftone.png" fallbackPosition={`${APP_STATIC_FOCUS * 100}% 50%`} alt="Man in profile looking down at a phone"
           initial={{ cell: 28, useMask: 1, alphaDots: 0, focusX: 0.62 }} />
 
         {/* glowing area chart BEHIND the phone: masked by the inverted phone+hand mask */}
@@ -60,7 +60,7 @@ export default function AppInHand() {
         </div>
         {/* fingers back on top of the HTML screen */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="app-fingers pointer-events-none absolute left-0 top-0 origin-top-left" src="/media/phone-hand-fingers.png" alt="" aria-hidden width={280} height={488} />
+        <img className="app-fingers pointer-events-none absolute left-0 top-0 origin-top-left" src="media/phone-hand-fingers.png" alt="" aria-hidden width={280} height={488} />
 
         <div className="app-chips full-only pointer-events-none absolute left-0 top-0 h-0 w-0">
           {CHIPS.map((c) => (

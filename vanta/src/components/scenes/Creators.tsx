@@ -28,8 +28,8 @@ function Panel({ c }: { c: (typeof creators)[number] }) {
 function Card({ c }: { c: (typeof creators)[number] }) {
   return (
     <div className="creator-tilt relative h-full w-full overflow-hidden rounded-card bg-black" style={{ transformStyle: 'preserve-3d' }}>
-      <video className="creator-media absolute inset-0 h-full w-full object-cover" data-src={`/media/creators/${c.id}.mp4`}
-        poster={`/media/creators/${c.id}.jpg`} muted loop playsInline preload="none" />
+      <video className="creator-media absolute inset-0 h-full w-full object-cover" data-src={`media/creators/${c.id}.mp4`}
+        poster={`media/creators/${c.id}.jpg`} muted loop playsInline preload="none" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
       <div className="absolute bottom-4 left-4 text-snow">
         <div className="text-[16px] font-medium tracking-[-0.02em]">{c.name}</div>

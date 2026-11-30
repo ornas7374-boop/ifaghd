@@ -11,7 +11,7 @@ export default function ArcReveal() {
     <>
       <div data-layer="mount" className="layer z-[4] overflow-hidden" style={{ opacity: 0 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/media/arc-mountains.jpg" alt="Dramatic rocky mountains at dusk" className="mount-img absolute inset-0 h-full w-full object-cover" />
+        <img src="media/arc-mountains.jpg" alt="Dramatic rocky mountains at dusk" className="mount-img absolute inset-0 h-full w-full object-cover" />
         <div className="vignette pointer-events-none absolute inset-0" />
         <div className="static-only absolute inset-0 bg-gradient-to-r from-[#d9d6cf] via-[#d9d6cf]/85 to-transparent" />
         <div className="static-only"><Earnings tone="dark" cls="" amount="10,000,000" subs="50,000" /></div>

@@ -31,7 +31,7 @@ export default function Marquee() {
             {row.map((p, i) => (
               <span key={`${k}-${i}`} className="inv-item flex items-center whitespace-nowrap pr-6 text-[clamp(36px,4vw,56px)] font-medium tracking-[-0.04em]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/media/investors/${p.img}.jpg`} alt="" className="inv-photo mr-4 h-[0.95em] w-[0.95em] rounded-full object-cover" />
+                <img src={`media/investors/${p.img}.jpg`} alt="" className="inv-photo mr-4 h-[0.95em] w-[0.95em] rounded-full object-cover" />
                 {p.name},
               </span>
             ))}
