@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEYLOR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: slow, heavy, quiet luxury. IDEA: a watch unveiled from smoke, then set into its box.
+   PICTURE: the matte watch over the VEYLOR wordmark, smoke wrapped around it.
+   COLOUR and TYPE: midnight radial ground, ice-blue light, one gold hairline; Manrope light.
+   LAYOUT: one pinned stage (hero > feature > collection), then a slim footer. */
+:root{--bg0:#0B1020;--bg1:#03050A;--ink:#E8EEF8;--mute:#8A96AD;--gold:#C9A25A;--ice:#9DB4D9;
+  --glass:rgba(255,255,255,.06);--line:rgba(255,255,255,.15);--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg1)}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{margin:0;background:var(--bg1);color:var(--ink);font:400 15px/1.55 Manrope,Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--ice);outline-offset:4px}
+
+/* overlays */
+.grain,.vignette,.curtain{position:fixed;inset:0;pointer-events:none}
+.grain{z-index:90;opacity:.03;inset:-50%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+.vignette{z-index:89;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%)}
+.curtain{z-index:100;background:#000}
+
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:22px clamp(20px,3.4vw,48px)}
+.logo{font-weight:500;letter-spacing:.32em;font-size:14px}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line)}
+.pill-nav{display:flex;gap:4px;padding:5px;border-radius:999px}
+.pill-nav a{font-size:13px;padding:8px 16px;border-radius:999px;color:var(--mute);transition:color .5s,background .5s}
+.pill-nav a:hover,.pill-nav a.on{color:var(--ink);background:rgba(255,255,255,.06)}
+.login{justify-self:end;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);transition:color .4s}
+.login:hover{color:var(--ink)}
+.login svg{width:16px;height:16px}
+
+/* stage */
+.stage{position:relative;height:100vh;overflow:hidden;background:radial-gradient(ellipse 80% 75% at 50% 45%,var(--bg0) 0%,#070b17 45%,var(--bg1) 100%)}
+.panel{position:absolute;inset:0}
+.floor{position:absolute;left:-10%;right:-10%;bottom:4vh;height:24vh;background:radial-gradient(ellipse 48% 50% at 50% 55%,rgba(157,180,217,.2),rgba(157,180,217,.06) 55%,transparent 75%);filter:blur(18px);pointer-events:none}
+.screen{mix-blend-mode:screen}
+
+.smoke-par{position:absolute;inset:0;pointer-events:none}
+.smoke-s{position:absolute;left:50%;top:calc(50vh - 15vw);width:104vw;margin-left:-52vw;aspect-ratio:1376/768;transform-origin:50% 42%}
+.smoke-s img{position:absolute;inset:-6%;width:112%;height:112%}
+.smoke-s{-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 58%,transparent),linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 22%,#000 58%,transparent),linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-composite:intersect}
+.smoke-back{z-index:1}.smoke-back .smoke-s{transform:scale(1.18)}.smoke-back img{opacity:.6}
+.smoke-front{z-index:4}.smoke-front img{opacity:.32;-webkit-mask-image:radial-gradient(ellipse 22% 30% at 50% 40%,transparent 40%,#000 100%);mask-image:radial-gradient(ellipse 22% 30% at 50% 40%,transparent 40%,#000 100%)}
+
+.wm-par{position:absolute;z-index:2;left:17.5vw;width:65vw;top:calc(34vh - 18.1vw);aspect-ratio:1376/768;pointer-events:none}
+.wm{position:absolute;inset:0}
+.slice{position:absolute;top:0;bottom:0;overflow:hidden}
+.slice img{position:absolute;top:0;height:100%}
+
+.watch-par{position:absolute;z-index:3;left:50%;top:50%;height:70vh;width:calc(70vh * .7467);margin:-35vh 0 0 calc(-35vh * .7467)}
+.watch,.watch-in,.watch-float{position:absolute;inset:0}
+.watch img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.w-tilt{opacity:0}
+
+.hero-arrows{position:absolute;z-index:6;left:clamp(20px,3.4vw,48px);bottom:clamp(24px,5vh,48px);display:flex;gap:10px}
+.circ{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1;color:var(--ink);transition:background .5s,border-color .5s,transform .6s var(--ease)}
+.circ:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.circ svg{width:16px;height:16px}
+.scroll-hint{position:absolute;z-index:6;right:clamp(20px,3.4vw,48px);bottom:clamp(30px,5.6vh,54px);font-size:12px;color:var(--ink);letter-spacing:.08em;display:flex;align-items:center;gap:10px}
+.scroll-hint i{display:block;width:40px;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+
+/* feature */
+.p-feature{pointer-events:none;z-index:5}
+.feat{position:absolute;right:7vw;top:calc(50% - 250px);width:500px;pointer-events:auto}
+.pics{display:flex;gap:20px;perspective:1100px}
+.pic{width:240px;height:320px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 80px -30px rgba(0,0,0,.9),0 0 0 1px rgba(157,180,217,.05)}
+.pic img{width:100%;height:100%;object-fit:cover}
+.feat h2{font-weight:400;font-size:22px;letter-spacing:.04em;line-height:1.3;margin:34px 0 8px}
+.feat p{font-size:14px;color:var(--mute);margin:0 0 26px;letter-spacing:.02em}
+.ln{display:block;overflow:hidden;padding-bottom:.08em}.ln>span{display:block}
+.rule{width:56px;height:1px;background:var(--gold);opacity:.8;margin-top:30px}
+.buy{display:inline-flex;align-items:center;gap:10px;padding:13px 28px;border-radius:999px;font-size:13px;letter-spacing:.06em;transition:background .6s,border-color .6s,box-shadow .6s}
+.buy:hover{background:rgba(255,255,255,.12);border-color:rgba(201,162,90,.55);box-shadow:0 0 30px rgba(157,180,217,.18)}
+.buy b{width:5px;height:5px;border-radius:50%;background:var(--gold);font-weight:400}
+
+/* collection */
+.p-collect{z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,3.4vh,34px);padding-top:56px}
+.c-title{font-weight:300;font-size:16px;letter-spacing:.08em;margin:0;color:var(--ink)}
+.carousel{position:relative;width:min(1000px,78vw)}
+.track{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);display:flex;gap:32px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:24px 4px 30px;perspective:1200px}
+.track::-webkit-scrollbar{display:none}
+.card{flex:none;scroll-snap-align:start;height:min(52vh,470px);aspect-ratio:286/512}
+.card-3d{width:100%;height:100%;transform-style:preserve-3d;transition:transform .5s var(--ease)}
+.card-in{position:relative;width:100%;height:100%;transition:transform .8s var(--ease)}
+.card-in::before{content:"";position:absolute;left:8%;right:8%;top:18%;bottom:10%;border-radius:50%;background:radial-gradient(closest-side,rgba(90,140,230,.55),rgba(90,140,230,0));filter:blur(28px);opacity:0;transition:opacity .8s var(--ease)}
+.card-in img{position:relative;width:100%;height:100%;object-fit:cover;-webkit-mask-image:radial-gradient(ellipse 62% 56% at 50% 52%,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse 62% 56% at 50% 52%,#000 72%,transparent 100%)}
+.card:hover .card-in{transform:translateY(-10px)}.card:hover .card-in::before{opacity:1}
+.c-arrow{position:absolute;top:50%;margin-top:-23px;z-index:2}
+.c-prev{left:-70px}.c-next{right:-70px}
+.c-arrow:disabled{opacity:.3;cursor:default}
+
+/* footer */
+footer{position:relative;padding:70px clamp(20px,3.4vw,48px) 44px;display:flex;flex-wrap:wrap;gap:24px;align-items:end;justify-content:space-between;border-top:1px solid rgba(255,255,255,.06);background:var(--bg1)}
+footer .big{font-size:clamp(28px,4vw,44px);font-weight:300;letter-spacing:.3em;line-height:1.05}
+footer p{margin:6px 0 0;color:var(--mute);font-size:13px}
+footer nav{display:flex;gap:22px;font-size:13px;color:var(--mute)}
+footer nav a:hover{color:var(--ink)}
+
+/* mobile + reduced motion: stacked, simplified */
+@media (max-width:899px),(prefers-reduced-motion:reduce){
+  .grain{animation:none}
+  .nav{grid-template-columns:1fr auto;padding:16px}
+  .pill-nav{display:none}
+  .stage{height:auto;overflow:visible;background:none}
+  main{background:radial-gradient(ellipse 120% 60% at 50% 20%,var(--bg0),var(--bg1) 70%)}
+  .panel{position:relative;inset:auto}
+  .p-hero{height:100svh;min-height:560px;overflow:hidden}
+  .watch-par{height:62svh;width:calc(62svh * .7467);margin:-31svh 0 0 calc(-31svh * .7467)}
+  .wm-par{left:4vw;width:92vw;top:calc(32svh - 25.7vw)}
+  .smoke-s{width:180vw;margin-left:-90vw;top:calc(50svh - 40vw)}
+  .scroll-hint{display:none}
+  .p-feature{pointer-events:auto}
+  .feat{position:relative;right:auto;top:auto;width:auto;padding:40px 20px 70px;max-width:560px;margin:0 auto}
+  .pics{gap:12px}.pic{width:auto;flex:1;height:auto;aspect-ratio:3/4}
+  .p-collect{padding:30px 0 80px}
+  .carousel{width:100%}
+  .track{padding:20px 20px 30px;gap:18px;scroll-padding-inline:20px}
+  .card{height:auto;width:62vw;max-width:280px}
+  .c-arrow{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="curtain" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="logo" href="#home" data-go="home">VEYLOR</a>
+  <nav class="pill-nav glass" aria-label="Primary">
+    <a href="#home" data-go="home" class="on">Home</a>
+    <a href="#about" data-go="about">About</a>
+    <a href="#pricing" data-go="pricing">Pricing</a>
+    <a href="#contact" data-go="contact">Contact</a>
+  </nav>
+  <a class="login" href="#contact" data-go="contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Log in</a>
+</header>
+
+<main>
+<section class="stage" id="home">
+  <div class="floor" aria-hidden="true"></div>
+
+  <div class="panel p-hero">
+    <div class="smoke-par smoke-back screen" aria-hidden="true"><div class="smoke-s"><img class="sm sm-b" src="assets/smoke.jpg" alt=""></div></div>
+
+    <div class="wm-par screen"><div class="wm" role="img" aria-label="VEYLOR"></div></div>
+
+    <div class="watch-par"><div class="watch"><div class="watch-in"><div class="watch-float">
+      <img class="w-front" src="assets/watch-front.webp" alt="VEYLOR watch with a split moon dial and Arabic numerals">
+      <img class="w-tilt" src="assets/watch-tilt.webp" alt="">
+    </div></div></div></div>
+
+    <div class="smoke-par smoke-front screen" aria-hidden="true"><div class="smoke-s"><img class="sm sm-f" src="assets/smoke.jpg" alt=""></div></div>
+
+    <div class="hero-arrows">
+      <button class="circ glass" data-go="home" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="circ glass" data-go="about" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="scroll-hint">Scroll to discover<i></i></div>
+  </div>
+
+  <div class="panel p-feature" id="about">
+    <div class="feat">
+      <div class="pics">
+        <figure class="pic" style="margin:0"><img src="assets/life-pedestal.jpg" alt="VEYLOR watch on a stone pedestal under a light beam"></figure>
+        <figure class="pic" style="margin:0"><img src="assets/life-box.jpg" alt="VEYLOR watch in its presentation box"></figure>
+      </div>
+      <div class="rule"></div>
+      <h2><span class="ln"><span>Where elegance</span></span><span class="ln"><span>meets precision</span></span></h2>
+      <p><span class="ln"><span>A reflection of timeless perfection</span></span></p>
+      <a class="buy glass" href="#pricing" data-go="pricing"><b></b>Buy now</a>
+    </div>
+  </div>
+
+  <div class="panel p-collect" id="pricing">
+    <h2 class="c-title">Choose your favourite style</h2>
+    <div class="carousel">
+      <button class="circ glass c-arrow c-prev" aria-label="Previous style"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="track" tabindex="0" aria-label="Collection" data-lenis-prevent-wheel></div>
+      <button class="circ glass c-arrow c-next" aria-label="Next style"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <a class="buy glass c-buy" href="#contact" data-go="contact"><b></b>Buy now</a>
+  </div>
+</section>
+
+<footer id="contact">
+  <div>
+    <div class="big">VEYLOR</div>
+    <p>Where elegance meets precision.</p>
+  </div>
+  <nav aria-label="Footer">
+    <a href="#home" data-go="home">Home</a><a href="#about" data-go="about">About</a><a href="#pricing" data-go="pricing">Pricing</a><a href="#contact" data-go="contact">Contact</a>
+  </nav>
+  <p>© 2026 VEYLOR</p>
+</footer>
+</main>
+
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+/* wordmark sliced into letters (pixel columns of the 1376px source) */
+const cuts=[0,272,505,700,866,1091,1376], W=1376;
+$('.wm').innerHTML=cuts.slice(0,-1).map((a,i)=>{
+  const b=cuts[i+1], w=(b-a)/W*100;
+  return `<div class="slice" style="left:${a/W*100}%;width:${w+0.12}%"><img src="assets/wordmark.jpg" alt="" style="width:${100/w*100}%;left:${-a/(b-a)*100}%"></div>`;
+}).join('');
+
+/* collection cards */
+const boxes=[
+  ['box-1.jpg','Slate grey dial'],
+  ['box-2.jpg','Lapis and frost dial'],
+  ['box-3.jpg','Midnight black dial'],
+  ['box-4.jpg','Twilight split dial']
+];
+const track=$('.track');
+track.innerHTML=boxes.map(([f,a],i)=>`<div class="card" data-i="${i}"><div class="card-3d"><div class="card-in"><img src="assets/${f}" alt="VEYLOR watch box, ${a}"></div></div></div>`).join('');
+const cards=$$('.card'), card2=cards[1];
+
+/* carousel: native scroller + arrows + facing-viewer perspective */
+const prev=$('.c-prev'), next=$('.c-next');
+const step=()=>cards[0].offsetWidth+parseFloat(getComputedStyle(track).columnGap||32);
+const face=()=>{
+  const r0=track.getBoundingClientRect(), mid=r0.left+r0.width/2;
+  for(const c of cards){const r=c.getBoundingClientRect();const off=(r.left+r.width/2-mid)/r0.width;
+    c.firstElementChild.style.transform=`rotateY(${(-off*16).toFixed(2)}deg)`;}
+  prev.disabled=track.scrollLeft<4; next.disabled=track.scrollLeft>track.scrollWidth-track.clientWidth-4;
+};
+prev.addEventListener('click',()=>track.scrollBy({left:-step(),behavior:'smooth'}));
+next.addEventListener('click',()=>track.scrollBy({left:step(),behavior:'smooth'}));
+track.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();next.click()}if(e.key==='ArrowLeft'){e.preventDefault();prev.click()}});
+track.addEventListener('scroll',face,{passive:true});
+addEventListener('resize',face);
+face();
+
+/* smooth scroll */
+gsap.registerPlugin(ScrollTrigger);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lenis=null;
+if(!reduce && window.Lenis){
+  lenis=new Lenis({duration:1.5,easing:t=>1-Math.pow(1-t,4),smoothWheel:true});
+  lenis.on('scroll',ScrollTrigger.update);
+  gsap.ticker.add(t=>lenis.raf(t*1000));
+  gsap.ticker.lagSmoothing(0);
+}
+let master=null;
+const targets=()=>{
+  const st=master&&master.scrollTrigger, ab=$('#about'), pr=$('#pricing'), ct=$('#contact');
+  if(st) return {home:0,about:st.start+(st.end-st.start)*.52,pricing:st.end,contact:ct.offsetTop};
+  return {home:0,about:ab.getBoundingClientRect().top+scrollY-60,pricing:pr.getBoundingClientRect().top+scrollY-40,contact:ct.offsetTop};
+};
+const go=k=>{const y=targets()[k];if(lenis)lenis.scrollTo(y,{duration:2.2});else scrollTo({top:y,behavior:reduce?'auto':'smooth'});};
+for(const el of $$('[data-go]'))el.addEventListener('click',e=>{e.preventDefault();go(el.dataset.go)});
+const navLinks=$$('.pill-nav a');
+const setNav=k=>navLinks.forEach(a=>a.classList.toggle('on',a.dataset.go===k));
+
+/* ---------- load sequence (all sizes) ---------- */
+const slices=$$('.slice');
+const intro=gsap.timeline({defaults:{ease:'power3.out'}});
+intro.to('.curtain',{opacity:0,duration:1.4,ease:'power2.inOut'},0)
+  .from('.smoke-par',{opacity:0,duration:2.2,ease:'power2.out',stagger:.2},0.1)
+  .from('.watch-in',{y:60,scale:.9,opacity:0,duration:1.2},0.3)
+  .fromTo(slices,{clipPath:'inset(100% 0% 0% 0%)',filter:'blur(8px)',yPercent:6},
+          {clipPath:'inset(0% 0% 0% 0%)',filter:'blur(0px)',yPercent:0,duration:1,ease:'expo.out',stagger:.08},0.6)
+  .from('.nav',{opacity:0,y:-12,duration:1},1.0)
+  .from('.hero-arrows,.scroll-hint',{opacity:0,y:12,duration:1},1.3)
+  .set('.curtain',{display:'none'});
+
+if(!reduce){
+  /* idle loops */
+  gsap.to('.sm-b',{y:-20,rotation:3,duration:8,ease:'sine.inOut',yoyo:true,repeat:-1});
+  gsap.fromTo('.sm-f',{rotation:-3},{y:-20,rotation:3,duration:11,ease:'sine.inOut',yoyo:true,repeat:-1});
+  gsap.to('.watch-float',{y:-8,duration:2,ease:'sine.inOut',yoyo:true,repeat:-1,delay:1.5});
+}
+
+const mm=gsap.matchMedia();
+
+/* ---------- desktop: one pinned cinematic timeline ---------- */
+mm.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)',()=>{
+  const stage=$('.stage'), wpar=$('.watch-par');
+  const featPics=$$('.pic'), featLines=$$('.feat .ln>span');
+  const rest=cards.filter(c=>c!==card2);
+
+  /* mouse parallax */
+  const qw=[gsap.quickTo(wpar,'x',{duration:1.4,ease:'power3'}),gsap.quickTo(wpar,'y',{duration:1.4,ease:'power3'})];
+  const qs=$$('.smoke-par').map(el=>[gsap.quickTo(el,'x',{duration:1.8,ease:'power3'}),gsap.quickTo(el,'y',{duration:1.8,ease:'power3'})]);
+  const qt=[gsap.quickTo('.wm-par','x',{duration:1.6,ease:'power3'}),gsap.quickTo('.wm-par','y',{duration:1.6,ease:'power3'})];
+  let mx=0,my=0;
+  const par=()=>{const k=master&&master.scrollTrigger?Math.max(0,1-master.scrollTrigger.progress/.3):1;
+    qw[0](mx*10*k);qw[1](my*10*k);qs.forEach(q=>{q[0](mx*25*k);q[1](my*25*k)});qt[0](-mx*5*k);qt[1](-my*5*k);};
+  const onMove=e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;par()};
+  addEventListener('mousemove',onMove);
+
+  /* initial hidden states */
+  gsap.set(featPics,{x:340,opacity:0,rotationY:-14,transformPerspective:1100});
+  gsap.set(featLines,{yPercent:110});
+  gsap.set('.feat .buy,.feat .rule',{opacity:0,y:16});
+  gsap.set('.c-title,.c-arrow,.c-buy',{opacity:0,y:20});
+  gsap.set(rest,{opacity:0,y:40});
+  gsap.set(card2,{opacity:0});
+
+  /* FLIP: where the watch must land (centre of box 2, scaled to the watch inside the box) */
+  const land=()=>{
+    const s=stage.getBoundingClientRect(), c=card2.getBoundingClientRect();
+    const wx=wpar.offsetLeft+wpar.offsetWidth/2, wy=wpar.offsetTop+wpar.offsetHeight/2;
+    return {x:c.left-s.left+c.width/2-wx, y:c.top-s.top+c.height*.52-wy, s:(c.height*.42)/(wpar.offsetHeight*.62)};
+  };
+
+  master=gsap.timeline({
+    defaults:{ease:'none'},
+    scrollTrigger:{trigger:stage,start:'top top',end:'+=420%',pin:true,scrub:1,invalidateOnRefresh:true,
+      onUpdate:self=>{par();const p=self.progress;setNav(p<.28?'home':p<.62?'about':'pricing')},
+      onLeave:()=>setNav('contact'),onEnterBack:()=>setNav('pricing')}
+  });
+
+  /* Phase A 0–3: wordmark lifts away, smoke expands and dissolves */
+  master.to('.wm',{y:-120,opacity:0,ease:'power2.in',duration:3},0)
+    .to('.smoke-s',{scale:1.3,y:-110,opacity:0,ease:'power2.in',duration:3},0)
+    .to('.hero-arrows,.scroll-hint',{opacity:0,y:10,duration:1.2},0)
+
+  /* Phase B 3–6: watch turns into the tilted shot and flies left, feature slides in */
+    .to('.w-front',{opacity:0,ease:'power1.inOut',duration:1.2},3)
+    .to('.w-tilt',{opacity:1,ease:'power1.inOut',duration:1.2},3)
+    .to('.watch',{xPercent:0,x:()=>-innerWidth*.22,scale:1.35,rotation:-18,ease:'power3.inOut',duration:3},3)
+    .to(featPics,{x:0,opacity:1,rotationY:-8,ease:'power3.out',duration:1.6,stagger:.35},3.4)
+    .to('.feat .rule',{opacity:.8,y:0,ease:'power3.out',duration:.8},4.5)
+    .to(featLines,{yPercent:0,ease:'expo.out',duration:1,stagger:.25},4.6)
+    .to('.feat .buy',{opacity:1,y:0,ease:'power3.out',duration:.8},5.3)
+
+  /* Phase C 6–10: feature lifts out, watch lands in box 2 and becomes it */
+    .to('.feat',{y:-70,opacity:0,ease:'power2.in',duration:.9},6)
+    .to('.floor',{opacity:.35,duration:2},6)
+    .to('.watch',{x:()=>land().x,y:()=>land().y,scale:()=>land().s,rotation:0,ease:'power3.inOut',duration:3},6.2)
+    .to('.w-tilt',{opacity:0,ease:'power1.inOut',duration:1},6.6)
+    .to('.w-front',{opacity:1,ease:'power1.inOut',duration:1},6.6)
+    .to('.c-title',{opacity:1,y:0,ease:'power3.out',duration:.9},7.2)
+    .to(rest,{opacity:1,y:0,ease:'power3.out',duration:1,stagger:.36},7.4)
+    .to('.c-arrow,.c-buy',{opacity:1,y:0,ease:'power3.out',duration:.8},8.4)
+    .to('.watch',{opacity:0,ease:'power1.inOut',duration:.7},9.1)
+    .to(card2,{opacity:1,ease:'power1.inOut',duration:.7},9.1)
+    .to({},{duration:.4});
+
+  return ()=>{removeEventListener('mousemove',onMove);master=null};
+});
+
+/* ---------- mobile / reduced motion: stacked, light reveals ---------- */
+mm.add('(max-width: 899px), (prefers-reduced-motion: reduce)',()=>{
+  if(reduce) return;
+  gsap.to('.wm',{y:-60,opacity:0,ease:'none',scrollTrigger:{trigger:'.p-hero',start:'top top',end:'bottom 40%',scrub:1}});
+  gsap.to('.smoke-s',{y:-80,opacity:0,ease:'none',scrollTrigger:{trigger:'.p-hero',start:'top top',end:'bottom top',scrub:1}});
+  $$('.pic,.feat .ln>span,.feat .buy,.c-title,.card,.c-buy').forEach(el=>
+    gsap.from(el,{y:40,opacity:0,duration:1.1,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 88%'}}));
+});
+
+addEventListener('load',()=>{ScrollTrigger.refresh();face()});
+}
+</script>
+</body>
+</html>
