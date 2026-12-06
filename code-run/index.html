@@ -83,12 +83,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="pill"><span id="qn">0/12</span> · <span class="hearts" id="hearts">♥♥♥</span></div>
       <button class="pbtn" id="pause" aria-label="إيقاف مؤقت">II</button>
     </div>
-    <div class="q" id="q"><h2 id="qt"></h2><pre id="qc" hidden></pre><div class="opts" id="opts"></div></div>
+    <div class="q" id="q"><h2 id="qt" dir="auto"></h2><pre id="qc" hidden></pre><div class="opts" id="opts"></div></div>
     <div class="toast" id="toast"></div>
 
     <div class="ov" id="start">
       <h2>ركض <b>الكود</b></h2>
-      <p>انتقل لمسار الجواب الصح قبل البوابة، وتفادى الحشرات 🐞</p>
+      <p>انتقل لمسار الجواب الصح قبل البوابة، واجمع البِتّات</p>
       <div class="chips" id="topics"></div>
       <div class="up" id="up" hidden>
         <label class="drop" id="drop" for="file">
@@ -121,7 +121,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <button class="chip" id="menu">غيّر الموضوع</button>
     </div>
   </div>
-  <div class="legend"><span>بِت ذهبي = ‎+10</span><span>إجابة صحيحة = ‎+50</span><span>حشرة أو إجابة خطأ = تخسر قلب</span></div>
+  <div class="legend"><span>بِت ذهبي = ‎+10</span><span>إجابة صحيحة = ‎+50</span><span>إجابة خطأ = تخسر قلب</span></div>
 </div>
 
 <script>
@@ -220,7 +220,7 @@ function spawnRow(z){
   if(activeGate&&Math.abs(activeGate.z-z)<16)return;
   const r=Math.random();
   if(r<.55){const l=Math.random()*3|0;for(let k=0;k<4;k++)objs.push({type:'bit',lane:l,z:z+k*2.2,b:Math.random()<.5?'1':'0'})}
-  else{const l=Math.random()*3|0;objs.push({type:'bug',lane:l,z});if(Math.random()<.45){const l2=(l+1+(Math.random()*2|0))%3;objs.push({type:'bit',lane:l2,z,b:'1'})}}
+  else{const l=Math.random()*3|0;objs.push({type:'bit',lane:l,z,b:'1'});if(Math.random()<.45){const l2=(l+1+(Math.random()*2|0))%3;objs.push({type:'bit',lane:l2,z,b:'0'})}}
 }
 
 function loop(now){
@@ -250,8 +250,8 @@ function loop(now){
 }
 function resolve(g){
   const q=g.q,ok=lane===q.a;asked++;if(topic==='file')fileSeen.add(q.src);
-  if(ok){right++;score+=50;okFx=1;beep(660,.08,'triangle');setTimeout(()=>beep(990,.12,'triangle'),90);burst(W/2,H*.6,'#1fae6b',24);toast(`صح! ‎+50<span>${esc(q.e)}</span>`,'ok')}
-  else{hearts--;hitFx=1;beep(160,.3,'sawtooth',.07);wrong.push(q);toast(`خطأ! الجواب: <span class="mono" style="display:inline;color:inherit">${esc(q.right)}</span><span>${esc(q.e)}</span>`,'bad')}
+  if(ok){right++;score+=50;okFx=1;beep(660,.08,'triangle');setTimeout(()=>beep(990,.12,'triangle'),90);burst(W/2,H*.6,'#1fae6b',24);const en=!isAr(q.t);toast(`<bdi>${en?'Correct! +50':'صح! ‎+50'}</bdi><span dir="auto">${esc(q.e)}</span>`,'ok')}
+  else{hearts--;hitFx=1;beep(160,.3,'sawtooth',.07);wrong.push(q);const en=!isAr(q.t);toast(`<bdi dir="auto">${en?'Wrong! Answer: ':'خطأ! الجواب: '}<span class="mono" style="display:inline;color:inherit">${esc(q.right)}</span></bdi><span dir="auto">${esc(q.e)}</span>`,'bad')}
   $('q').classList.remove('on');activeGate=null;nextQ=2.2;hud();
   if(asked>=queue.length||hearts<=0)finT=setTimeout(finish,ok?900:1200);
 }
@@ -261,7 +261,7 @@ function finish(){
   const won=hearts>0;
   $('endT').innerHTML=won?(right===queue.length?'ممتاز! <b>كلها صح</b>':'خلّصت <b>الجولة</b>'):'خلصت <b>القلوب</b>';
   $('eS').textContent=score;$('eC').textContent=`${right}/${asked}`;$('eB').textContent=best;
-  $('review').innerHTML=wrong.length?'<strong>راجع هذي:</strong>'+wrong.map(q=>`<div>${esc(q.t)}${q.c?` <code>${esc(q.c.split('\n').slice(-1)[0])}</code>`:''}<br>الجواب: <i class="mono">${esc(q.right)}</i> — ${esc(q.e)}</div>`).join(''):'';
+  $('review').innerHTML=wrong.length?'<strong>راجع هذي:</strong>'+wrong.map(q=>`<div dir="${isAr(q.t)?'rtl':'ltr'}">${esc(q.t)}${q.c?` <code>${esc(q.c.split('\n').slice(-1)[0])}</code>`:''}<br>${isAr(q.t)?'الجواب:':'Answer:'} <i class="mono">${esc(q.right)}</i> — ${esc(q.e)}</div>`).join(''):'';
   if(topic==='file'&&fileQs.length){const left=fileQs.filter(q=>!fileSeen.has(q[1])).length;$('review').insertAdjacentHTML('afterbegin',`<p>${left?`باقي <b>${left}</b> سؤال من ملفك ما جاك — العب مرة ثانية وتطلع لك`:'خلّصت كل أسئلة ملفك 🎉'}</p>`)}
   $('end').hidden=false;draw();
 }
@@ -430,22 +430,22 @@ async function docxText(f){
   return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
 }
 const CHUNK=5000,MAXTXT=80000,PAR=3;
-function qPrompt(part,max,img){return `أنت معلّم تحوّل درساً إلى أسئلة اختيار من متعدد للعبة تعليمية.
-اقرأ ${img?'المحتوى في الصورة المرفقة':'هذا الجزء من الدرس'} وغطِّ كل معلومة يمكن أن تأتي في الاختبار، لا تترك شيئاً:
-- كل تعريف ومصطلح: ضع التعريف في نص السؤال والخيارات أسماء مصطلحات، مثل: "ما المصطلح الذي يعني: …؟". ويمكن العكس إذا كان التعريف قصيراً.
-- كل مفهوم وفكرة رئيسية وخاصية ووظيفة وسبب ونتيجة.
-- كل جدول: حوّل كل صف أو مقارنة فيه إلى سؤال، مثل: "حسب الجدول، أي … ؟".
-- التصنيفات والأنواع والأمثلة والأرقام والقوانين والصيغ وترتيب الخطوات.
-تجاهل: الأسئلة المقالية والتمارين المفتوحة، المقدمات والكلام العام، الآراء، وأي شيء لا يصلح كاختيار من متعدد.
-سؤال واحد لكل معلومة بدون تكرار، حتى ${max} سؤال (أقل إذا كان المحتوى قليلاً).
-الشكل:
-- اكتب بنفس لغة المحتوى (إذا كان عربي فبالعربي).
-- الكلام الطويل يكون في السؤال، والخيارات 3 فقط وقصيرة جداً (كلمة أو كلمتين، أقل من 22 حرف) لأنها تُكتب على لوحة صغيرة.
-- خيار واحد صحيح، والخيارات الخاطئة من نفس الدرس ومعقولة.
-- "code": كود أو معادلة قصيرة إن احتاجها السؤال، وإلا "".
-- "explain": جملة قصيرة توضّح الجواب.
-أرجع JSON فقط بدون أي كلام قبله أو بعده:
-[{"q":"...","code":"","options":["...","...","..."],"answer":0,"explain":"..."}]${part?'\n\nالمحتوى:\n"""\n'+part+'\n"""':''}`}
+function qPrompt(part,max,img){return `You are a teacher turning a lesson into multiple-choice questions for an educational game.
+Read ${img?'the content in the attached image':'this part of the lesson'} and cover every piece of information that could appear on a test. Leave nothing out:
+- Every definition and term: put the definition in the question and make the options term names, e.g. "Which term means: …?". The reverse is fine when the definition is short.
+- Every concept, main idea, property, function, cause and effect.
+- Every table: turn each row or comparison into a question, e.g. "According to the table, which … ?".
+- Classifications, types, examples, numbers, laws, formulas and the order of steps.
+Skip: essay questions and open exercises, introductions and general talk, opinions, and anything that does not work as multiple choice.
+One question per fact, no repeats, up to ${max} questions (fewer if the content is short).
+Language: write EVERYTHING in English — questions, all options and explanations — even when the content is in Arabic or another language (translate it, using the standard English terms).
+Format:
+- Long text goes in the question; exactly 3 options, very short (one or two words, under 22 characters) because they are printed on a small sign.
+- Exactly one correct option; the wrong options come from the same lesson and are plausible.
+- "code": a short code snippet or formula if the question needs one, otherwise "".
+- "explain": one short sentence explaining the answer.
+Return JSON only, nothing before or after:
+[{"q":"...","code":"","options":["...","...","..."],"answer":0,"explain":"..."}]${part?'\n\nContent:\n"""\n'+part+'\n"""':''}`}
 function chunks(text){
   const out=[];let cur='';
   for(const para of text.split(/\n{1,}/)){
@@ -538,7 +538,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='run'
 new MutationObserver(themeChanged).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 document.fonts&&document.fonts.ready.then(()=>{if(st!=='run')draw()});
 // demo scene behind the menu
-objs=[{type:'bit',lane:1,z:9,b:'1'},{type:'bit',lane:1,z:11.5,b:'0'},{type:'bug',lane:0,z:15},{type:'bit',lane:2,z:20,b:'1'}];
+objs=[{type:'bit',lane:1,z:9,b:'1'},{type:'bit',lane:1,z:11.5,b:'0'},{type:'bit',lane:2,z:20,b:'1'}];
 resize();
 }
 </script>
