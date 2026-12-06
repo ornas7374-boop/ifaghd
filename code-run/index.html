@@ -197,7 +197,8 @@ function sc(z){return H*.52/z*0.9}                  // pixels per world unit at 
 function start(){
   clearTimeout(finT);
   let pool=topic==='file'?fileQs:QS.filter(q=>topic==='all'||q[0]===topic);
-  queue=shuffle(pool.slice()).slice(0,ROUND).map(q=>{const idx=shuffle([0,1,2]);return{t:q[1],c:q[2],o:idx.map(i=>q[3][i]),a:idx.indexOf(q[4]),e:q[5],right:q[3][q[4]]}});
+  if(topic==='file'){const un=pool.filter(q=>!fileSeen.has(q[1])),sn=pool.filter(q=>fileSeen.has(q[1]));pool=shuffle(un).concat(shuffle(sn))}else pool=shuffle(pool.slice());
+  queue=pool.slice(0,topic==='file'?15:ROUND).map(q=>{const idx=shuffle([0,1,2]);return{t:q[1],c:q[2],o:idx.map(i=>q[3][i]),a:idx.indexOf(q[4]),e:q[5],right:q[3][q[4]],src:q[1]}});
   score=0;hearts=3;lane=1;px=0;dist=0;v=10;t=0;objs=[];asked=0;right=0;wrong=[];nextQ=3.5;nextSpawn=14;activeGate=null;parts=[];
   $('start').hidden=$('end').hidden=true;$('q').classList.remove('on');st='run';hud();kick();beep(520,.1);
 }
@@ -207,7 +208,7 @@ function toast(html,cls){const el=$('toast');el.innerHTML=html;el.className='toa
 function spawnGate(){
   const q=queue[asked];if(!q)return;
   activeGate={type:'gate',z:70,q};objs.push(activeGate);
-  $('qt').textContent=q.t;const c=$('qc');c.hidden=!q.c;c.textContent=q.c;
+  $('qt').textContent=q.t;$('qt').style.fontSize=q.t.length>90?'16px':'';const c=$('qc');c.hidden=!q.c;c.textContent=q.c;
   const arrows=['←','↑','→'];
   $('opts').innerHTML=q.o.map((o,i)=>`<div class="opt" data-i="${i}"><span class="${isAr(o)?'':'mono'}">${esc(o)}</span><small>${arrows[i]}</small></div>`).join('');
   $('q').classList.add('on');markLane();
@@ -248,7 +249,7 @@ function loop(now){
   if(st==='run')raf=requestAnimationFrame(loop);
 }
 function resolve(g){
-  const q=g.q,ok=lane===q.a;asked++;
+  const q=g.q,ok=lane===q.a;asked++;if(topic==='file')fileSeen.add(q.src);
   if(ok){right++;score+=50;okFx=1;beep(660,.08,'triangle');setTimeout(()=>beep(990,.12,'triangle'),90);burst(W/2,H*.6,'#1fae6b',24);toast(`صح! ‎+50<span>${esc(q.e)}</span>`,'ok')}
   else{hearts--;hitFx=1;beep(160,.3,'sawtooth',.07);wrong.push(q);toast(`خطأ! الجواب: <span class="mono" style="display:inline;color:inherit">${esc(q.right)}</span><span>${esc(q.e)}</span>`,'bad')}
   $('q').classList.remove('on');activeGate=null;nextQ=2.2;hud();
@@ -261,6 +262,7 @@ function finish(){
   $('endT').innerHTML=won?(right===queue.length?'ممتاز! <b>كلها صح</b>':'خلّصت <b>الجولة</b>'):'خلصت <b>القلوب</b>';
   $('eS').textContent=score;$('eC').textContent=`${right}/${asked}`;$('eB').textContent=best;
   $('review').innerHTML=wrong.length?'<strong>راجع هذي:</strong>'+wrong.map(q=>`<div>${esc(q.t)}${q.c?` <code>${esc(q.c.split('\n').slice(-1)[0])}</code>`:''}<br>الجواب: <i class="mono">${esc(q.right)}</i> — ${esc(q.e)}</div>`).join(''):'';
+  if(topic==='file'&&fileQs.length){const left=fileQs.filter(q=>!fileSeen.has(q[1])).length;$('review').insertAdjacentHTML('afterbegin',`<p>${left?`باقي <b>${left}</b> سؤال من ملفك ما جاك — العب مرة ثانية وتطلع لك`:'خلّصت كل أسئلة ملفك 🎉'}</p>`)}
   $('end').hidden=false;draw();
 }
 function burst(x,y,c,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*360,vy:-Math.random()*320-60,l:.5+Math.random()*.4,c})}
@@ -407,7 +409,7 @@ $('pause').onclick=togglePause;$('resume').onclick=togglePause;
 $('go').onclick=start;$('again').onclick=start;
 $('menu').onclick=()=>{st='menu';$('end').hidden=true;$('start').hidden=false};
 /* ---------- questions from the player's own file ---------- */
-let fileQs=[],upFile=null,sampler=null;
+let fileQs=[],fileSeen=new Set(),upFile=null,sampler=null;
 const stat=(m,c='')=>{$('stat').textContent=m;$('stat').className='stat '+c};
 if(window.claude&&claude.use)claude.use('sample').then(s=>{if(s){sampler=s;$('up').hidden=false}}).catch(()=>{});
 function pickFile(f){if(!f)return;upFile=f;$('fname').textContent=f.name;stat('')}
@@ -420,19 +422,67 @@ function loadScript(src){return new Promise((ok,no)=>{const s=document.createEle
 async function pdfText(f){
   if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')}
   const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
-  for(let i=1;i<=Math.min(doc.numPages,40)&&out.length<40000;i++){stat(`أقرأ صفحة ${i} من ${doc.numPages}…`);const c=await (await doc.getPage(i)).getTextContent();out+=c.items.map(it=>it.str).join(' ')+'\n'}
+  for(let i=1;i<=Math.min(doc.numPages,120)&&out.length<MAXTXT;i++){stat(`أقرأ صفحة ${i} من ${doc.numPages}…`);const c=await (await doc.getPage(i)).getTextContent();out+=c.items.map(it=>it.str).join(' ')+'\n'}
   return out;
 }
 async function docxText(f){
   if(!window.mammoth)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
   return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
 }
+const CHUNK=5000,MAXTXT=80000,PAR=3;
+function qPrompt(part,max,img){return `أنت معلّم تحوّل درساً إلى أسئلة اختيار من متعدد للعبة تعليمية.
+اقرأ ${img?'المحتوى في الصورة المرفقة':'هذا الجزء من الدرس'} وغطِّ كل معلومة يمكن أن تأتي في الاختبار، لا تترك شيئاً:
+- كل تعريف ومصطلح: ضع التعريف في نص السؤال والخيارات أسماء مصطلحات، مثل: "ما المصطلح الذي يعني: …؟". ويمكن العكس إذا كان التعريف قصيراً.
+- كل مفهوم وفكرة رئيسية وخاصية ووظيفة وسبب ونتيجة.
+- كل جدول: حوّل كل صف أو مقارنة فيه إلى سؤال، مثل: "حسب الجدول، أي … ؟".
+- التصنيفات والأنواع والأمثلة والأرقام والقوانين والصيغ وترتيب الخطوات.
+تجاهل: الأسئلة المقالية والتمارين المفتوحة، المقدمات والكلام العام، الآراء، وأي شيء لا يصلح كاختيار من متعدد.
+سؤال واحد لكل معلومة بدون تكرار، حتى ${max} سؤال (أقل إذا كان المحتوى قليلاً).
+الشكل:
+- اكتب بنفس لغة المحتوى (إذا كان عربي فبالعربي).
+- الكلام الطويل يكون في السؤال، والخيارات 3 فقط وقصيرة جداً (كلمة أو كلمتين، أقل من 22 حرف) لأنها تُكتب على لوحة صغيرة.
+- خيار واحد صحيح، والخيارات الخاطئة من نفس الدرس ومعقولة.
+- "code": كود أو معادلة قصيرة إن احتاجها السؤال، وإلا "".
+- "explain": جملة قصيرة توضّح الجواب.
+أرجع JSON فقط بدون أي كلام قبله أو بعده:
+[{"q":"...","code":"","options":["...","...","..."],"answer":0,"explain":"..."}]${part?'\n\nالمحتوى:\n"""\n'+part+'\n"""':''}`}
+function chunks(text){
+  const out=[];let cur='';
+  for(const para of text.split(/\n{1,}/)){
+    if(cur.length+para.length>CHUNK&&cur.length>800){out.push(cur);cur=''}
+    if(para.length>CHUNK){for(let i=0;i<para.length;i+=CHUNK)out.push(para.slice(i,i+CHUNK))}else cur+=para+'\n';
+  }
+  if(cur.trim())out.push(cur);return out;
+}
+const normQ=s=>String(s).replace(/[\sً-ْ«»"'؟?.,:،]/g,'').toLowerCase();
+function addQs(arr){
+  const seen=new Set(fileQs.map(q=>normQ(q[1])));let n=0;
+  for(const o of arr){
+    if(!(o&&typeof o.q==='string'&&Array.isArray(o.options)&&o.options.length===3&&[0,1,2].includes(+o.answer)))continue;
+    const k=normQ(o.q);if(!k||seen.has(k))continue;seen.add(k);n++;
+    fileQs.push(['file',String(o.q).slice(0,300),String(o.code||'').slice(0,240),o.options.map(x=>String(x).slice(0,40)),+o.answer,String(o.explain||'').slice(0,200)]);
+  }
+  if(fileQs.length){
+    let fc=$('topics').querySelector('[data-k=file]');
+    if(!fc){fc=document.createElement('button');fc.className='chip';fc.dataset.k='file';$('topics').prepend(fc)}
+    fc.textContent='📄 ملفي ('+fileQs.length+')';if(topic!=='file')fc.click();$('go').disabled=false;
+  }
+  return n;
+}
+async function ask(prompt,images){
+  // one request, with its own 2.5 min limit, cancelled too when the whole job is cancelled
+  const c=new AbortController(),stop=()=>c.abort(),tm=setTimeout(stop,150000);ctrl.signal.addEventListener('abort',stop);
+  try{const r=await sampler(prompt,{images,modelTier:'quick',signal:c.signal,cache:false});return parseQs(r&&r.text||'')}
+  finally{clearTimeout(tm);ctrl.signal.removeEventListener('abort',stop)}
+}
 async function makeQs(){
   if(!sampler)return;
   const pasted=$('paste').value.trim();
   if(!upFile&&!pasted)return stat('اختر ملف أو الصق نص أول','bad');
-  ctrl=new AbortController();const tmo=setTimeout(()=>{timedOut=true;ctrl.abort()},120000);timedOut=false;
+  ctrl=new AbortController();
+  fileQs=[];fileSeen.clear();const old=$('topics').querySelector('[data-k=file]');if(old){old.remove();if(topic==='file')$('topics').children[0].click()}
   $('go').disabled=true;$('make').textContent='إلغاء ✕';
+  let fails=0,lastErr=null;
   try{
     let text=pasted,images=[];
     if(upFile){
@@ -447,33 +497,28 @@ async function makeQs(){
       else if(n.endsWith('.docx'))text=await docxText(upFile)+'\n'+text;
       else text=await upFile.text()+'\n'+text;
     }
-    text=text.replace(/\s+\n/g,'\n').slice(0,30000);
+    text=text.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
+    const cut=text.length>MAXTXT;text=text.slice(0,MAXTXT);
     if(!images.length&&text.trim().length<40)throw new Error('ما لقيت نص كافي في الملف (لو PDF مصوّر ارفعه كصورة)');
-    stat('أجهّز لك الأسئلة… (ثواني)');
-    const prompt=`أنت تصنع أسئلة لعبة جري تعليمية من محتوى دراسي.
-اقرأ المحتوى ${images.length?'في الصورة المرفقة':'التالي'} واكتب 10 أسئلة اختيار من متعدد تغطي أهم أفكاره.
-الشروط:
-- اكتب السؤال والشرح بنفس لغة المحتوى (إذا كان عربي فبالعربي).
-- لكل سؤال 3 خيارات فقط، كل خيار قصير جداً (أقل من 22 حرف) لأنه يُكتب على لوحة صغيرة.
-- خيار واحد صحيح فقط، والخطأ معقول وليس سخيف.
-- "code": سطر أو أسطر قصيرة من المحتوى إن كان السؤال عن كود أو معادلة، وإلا "".
-- "explain": جملة واحدة قصيرة تشرح الجواب.
-أرجع JSON فقط بهذا الشكل بدون أي كلام:
-[{"q":"...","code":"","options":["...","...","..."],"answer":0,"explain":"..."}]
-${images.length?'':'\nالمحتوى:\n"""\n'+text+'\n"""'}`;
-    let n=0,secs=0;const tick=setInterval(()=>{secs++;if(!n)stat(`Claude يقرأ ملفك… ${secs} ث`)},1000);
-    let r;try{r=await sampler(prompt,{images:images.length?images:undefined,modelTier:'quick',signal:ctrl.signal,cache:false,onText:({text})=>{const k=(text.match(/"q"\s*:/g)||[]).length;if(k!==n){n=k;stat(`أكتب السؤال ${n} من 10…`)}}})}finally{clearInterval(tick)}
-    const arr=parseQs(r&&r.text||'').filter(o=>o&&typeof o.q==='string'&&Array.isArray(o.options)&&o.options.length===3&&[0,1,2].includes(+o.answer));
-    if(arr.length<3)throw new Error('ما قدرت أطلع أسئلة كافية من هذا الملف، جرّب ملف ثاني');
-    fileQs=arr.slice(0,15).map(o=>['file',String(o.q).slice(0,160),String(o.code||'').slice(0,240),o.options.map(x=>String(x).slice(0,40)),+o.answer,String(o.explain||'').slice(0,200)]);
-    let fc=$('topics').querySelector('[data-k=file]');
-    if(!fc){fc=document.createElement('button');fc.className='chip';fc.dataset.k='file';$('topics').prepend(fc)}
-    fc.textContent='📄 ملفي ('+fileQs.length+')';fc.click();
-    stat(`جاهز! ${fileQs.length} سؤال من ملفك، اضغط ابدأ الجري`,'ok');
-  }catch(e){if(ctrl.signal.aborted){stat(timedOut?'تأخر الرد كثير، جرّب ملف أصغر أو جزء من النص':'تم الإلغاء','bad');return}stat(e&&e.code==='rate_limited'?'طلبات كثيرة، انتظر دقيقة وجرّب':e&&e.code==='not_granted'?'ما تم السماح بالطلب':(e&&e.message&&/[؀-ۿ]/.test(e.message)?e.message:'صار خطأ، جرّب مرة ثانية'),'bad')}
-  finally{clearTimeout(tmo);ctrl=null;$('go').disabled=false;$('make').textContent='سوّ أسئلة من ملفي ✨'}
+    const jobs=images.length?[{p:qPrompt('',25,true),img:images}]:chunks(text).map(c=>({p:qPrompt(c,15,false)}));
+    let done=0,secs=0;const T=jobs.length;
+    const show=()=>stat(done===T?'':`أطلع الأسئلة من ${T>1?`الجزء ${Math.min(done+1,T)} من ${T}`:'ملفك'} · ${fileQs.length} سؤال جاهز · ${secs} ث${fileQs.length?' — تقدر تبدأ تلعب':''}`);
+    const tick=setInterval(()=>{secs++;show()},1000);show();
+    let next=0;
+    const worker=async()=>{while(next<T&&!ctrl.signal.aborted){const j=jobs[next++];
+      try{addQs(await ask(j.p,j.img))}catch(e){if(ctrl.signal.aborted)return;fails++;lastErr=e;if(e&&e.code==='rate_limited')await new Promise(r=>setTimeout(r,8000))}
+      done++;show()}};
+    try{await Promise.all(Array.from({length:Math.min(PAR,T)},worker))}finally{clearInterval(tick)}
+    if(ctrl.signal.aborted)throw ctrl.signal.reason||new Error('abort');
+    if(fileQs.length<3)throw lastErr||new Error('ما قدرت أطلع أسئلة كافية من هذا الملف، جرّب ملف ثاني');
+    stat(`جاهز! ${fileQs.length} سؤال من ${T>1?T+' أجزاء من ':''}ملفك${fails?` (تعذّر ${fails} جزء)`:''}${cut?' · الملف طويل فأخذت أول '+MAXTXT/1000+' ألف حرف':''}`,'ok');
+  }catch(e){
+    if(ctrl.signal.aborted){stat(fileQs.length?`تم الإيقاف · عندك ${fileQs.length} سؤال جاهز`:'تم الإلغاء',fileQs.length?'ok':'bad');return}
+    stat(e&&e.code==='rate_limited'?'طلبات كثيرة، انتظر دقيقة وجرّب':e&&e.code==='not_granted'?'ما تم السماح بالطلب':(e&&e.message&&/[؀-ۿ]/.test(e.message)?e.message:'صار خطأ، جرّب مرة ثانية'),'bad');
+  }
+  finally{ctrl=null;$('go').disabled=false;$('make').textContent='سوّ أسئلة من ملفي ✨'}
 }
-let ctrl=null,timedOut=false;
+let ctrl=null;
 function parseQs(t){
   const a=t.indexOf('['),b=t.lastIndexOf(']');
   try{if(a>=0&&b>a)return JSON.parse(t.slice(a,b+1))}catch(e){}
