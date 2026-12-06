@@ -407,7 +407,8 @@ async function makeQs(){
   if(!sampler)return;
   const pasted=$('paste').value.trim();
   if(!upFile&&!pasted)return stat('اختر ملف أو الصق نص أول','bad');
-  $('make').disabled=$('go').disabled=true;
+  ctrl=new AbortController();const tmo=setTimeout(()=>{timedOut=true;ctrl.abort()},120000);timedOut=false;
+  $('go').disabled=true;$('make').textContent='إلغاء ✕';
   try{
     let text=pasted,images=[];
     if(upFile){
@@ -416,7 +417,7 @@ async function makeQs(){
       if(upFile.type.startsWith('image/')){
         const lim=await sampler.limits().catch(()=>({}));
         if(!lim.images)throw new Error('الصور غير مدعومة هنا، جرّب PDF أو نص');
-        images=[upFile];
+        stat('أصغّر الصورة…');images=[await shrink(upFile)];
       }
       else if(n.endsWith('.pdf'))text=await pdfText(upFile)+'\n'+text;
       else if(n.endsWith('.docx'))text=await docxText(upFile)+'\n'+text;
@@ -426,7 +427,7 @@ async function makeQs(){
     if(!images.length&&text.trim().length<40)throw new Error('ما لقيت نص كافي في الملف (لو PDF مصوّر ارفعه كصورة)');
     stat('أجهّز لك الأسئلة… (ثواني)');
     const prompt=`أنت تصنع أسئلة لعبة جري تعليمية من محتوى دراسي.
-اقرأ المحتوى ${images.length?'في الصورة المرفقة':'التالي'} واكتب 12 سؤال اختيار من متعدد تغطي أهم أفكاره.
+اقرأ المحتوى ${images.length?'في الصورة المرفقة':'التالي'} واكتب 10 أسئلة اختيار من متعدد تغطي أهم أفكاره.
 الشروط:
 - اكتب السؤال والشرح بنفس لغة المحتوى (إذا كان عربي فبالعربي).
 - لكل سؤال 3 خيارات فقط، كل خيار قصير جداً (أقل من 22 حرف) لأنه يُكتب على لوحة صغيرة.
@@ -436,18 +437,34 @@ async function makeQs(){
 أرجع JSON فقط بهذا الشكل بدون أي كلام:
 [{"q":"...","code":"","options":["...","...","..."],"answer":0,"explain":"..."}]
 ${images.length?'':'\nالمحتوى:\n"""\n'+text+'\n"""'}`;
-    const res=await sampler.json(prompt,{images:images.length?images:undefined,modelTier:'default'});
-    const arr=(Array.isArray(res)?res:res&&res.questions||[]).filter(o=>o&&typeof o.q==='string'&&Array.isArray(o.options)&&o.options.length===3&&[0,1,2].includes(+o.answer));
+    let n=0,secs=0;const tick=setInterval(()=>{secs++;if(!n)stat(`Claude يقرأ ملفك… ${secs} ث`)},1000);
+    let r;try{r=await sampler(prompt,{images:images.length?images:undefined,modelTier:'quick',signal:ctrl.signal,cache:false,onText:({text})=>{const k=(text.match(/"q"\s*:/g)||[]).length;if(k!==n){n=k;stat(`أكتب السؤال ${n} من 10…`)}}})}finally{clearInterval(tick)}
+    const arr=parseQs(r&&r.text||'').filter(o=>o&&typeof o.q==='string'&&Array.isArray(o.options)&&o.options.length===3&&[0,1,2].includes(+o.answer));
     if(arr.length<3)throw new Error('ما قدرت أطلع أسئلة كافية من هذا الملف، جرّب ملف ثاني');
     fileQs=arr.slice(0,15).map(o=>['file',String(o.q).slice(0,160),String(o.code||'').slice(0,240),o.options.map(x=>String(x).slice(0,40)),+o.answer,String(o.explain||'').slice(0,200)]);
     let fc=$('topics').querySelector('[data-k=file]');
     if(!fc){fc=document.createElement('button');fc.className='chip';fc.dataset.k='file';$('topics').prepend(fc)}
     fc.textContent='📄 ملفي ('+fileQs.length+')';fc.click();
     stat(`جاهز! ${fileQs.length} سؤال من ملفك، اضغط ابدأ الجري`,'ok');
-  }catch(e){stat(e&&e.code==='rate_limited'?'طلبات كثيرة، انتظر دقيقة وجرّب':e&&e.code==='not_granted'?'ما تم السماح بالطلب':(e&&e.message&&/[؀-ۿ]/.test(e.message)?e.message:'صار خطأ، جرّب مرة ثانية'),'bad')}
-  finally{$('make').disabled=$('go').disabled=false}
+  }catch(e){if(ctrl.signal.aborted){stat(timedOut?'تأخر الرد كثير، جرّب ملف أصغر أو جزء من النص':'تم الإلغاء','bad');return}stat(e&&e.code==='rate_limited'?'طلبات كثيرة، انتظر دقيقة وجرّب':e&&e.code==='not_granted'?'ما تم السماح بالطلب':(e&&e.message&&/[؀-ۿ]/.test(e.message)?e.message:'صار خطأ، جرّب مرة ثانية'),'bad')}
+  finally{clearTimeout(tmo);ctrl=null;$('go').disabled=false;$('make').textContent='سوّ أسئلة من ملفي ✨'}
 }
-$('make').onclick=makeQs;
+let ctrl=null,timedOut=false;
+function parseQs(t){
+  const a=t.indexOf('['),b=t.lastIndexOf(']');
+  try{if(a>=0&&b>a)return JSON.parse(t.slice(a,b+1))}catch(e){}
+  const c=t.lastIndexOf('}');  // answer cut short: keep the complete questions
+  try{if(a>=0&&c>a)return JSON.parse(t.slice(a,c+1)+']')}catch(e){}
+  return [];
+}
+async function shrink(f){
+  try{
+    const bm=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');
+    cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+    return await new Promise(ok=>cv.toBlob(b=>ok(b||f),'image/jpeg',.85));
+  }catch(e){throw new Error('ما قدرت أفتح الصورة، جرّب JPG أو PNG')}
+}
+$('make').onclick=()=>ctrl?ctrl.abort():makeQs();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='run')togglePause()});
 new MutationObserver(()=>{if(st!=='run')draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 document.fonts&&document.fonts.ready.then(()=>{if(st!=='run')draw()});
