@@ -80,7 +80,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <canvas id="c"></canvas>
     <div class="hud">
       <div class="pill"><span>⭐</span><span id="score">0</span></div>
-      <div class="pill"><span id="qn">0/12</span> · <span class="hearts" id="hearts">♥♥♥</span></div>
+      <div class="pill"><span id="qn">0/12</span></div>
       <button class="pbtn" id="pause" aria-label="إيقاف مؤقت">II</button>
     </div>
     <div class="q" id="q"><h2 id="qt" dir="auto"></h2><pre id="qc" hidden></pre><div class="opts" id="opts"></div></div>
@@ -121,7 +121,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <button class="chip" id="menu">غيّر الموضوع</button>
     </div>
   </div>
-  <div class="legend"><span>بِت ذهبي = ‎+10</span><span>إجابة صحيحة = ‎+50</span><span>إجابة خطأ = تخسر قلب</span></div>
+  <div class="legend"><span>بِت ذهبي = ‎+10</span><span>إجابة صحيحة = ‎+50</span><span>إجابة خطأ = يوريك الجواب الصح</span></div>
 </div>
 
 <script>
@@ -202,7 +202,7 @@ function start(){
   score=0;hearts=3;lane=1;px=0;dist=0;v=10;t=0;objs=[];asked=0;right=0;wrong=[];nextQ=3.5;nextSpawn=14;activeGate=null;parts=[];
   $('start').hidden=$('end').hidden=true;$('q').classList.remove('on');st='run';hud();kick();beep(520,.1);
 }
-function hud(){$('score').textContent=score;$('hearts').textContent='♥'.repeat(hearts)+'♡'.repeat(3-hearts);$('qn').textContent=`${asked}/${queue.length}`}
+function hud(){$('score').textContent=score;$('qn').textContent=`${asked}/${queue.length}`}
 function toast(html,cls){const el=$('toast');el.innerHTML=html;el.className='toast on '+cls;clearTimeout(toast.t);toast.t=setTimeout(()=>el.className='toast',2400)}
 
 function spawnGate(){
@@ -251,15 +251,14 @@ function loop(now){
 function resolve(g){
   const q=g.q,ok=lane===q.a;asked++;if(topic==='file')fileSeen.add(q.src);
   if(ok){right++;score+=50;okFx=1;beep(660,.08,'triangle');setTimeout(()=>beep(990,.12,'triangle'),90);burst(W/2,H*.6,'#1fae6b',24);const en=!isAr(q.t);toast(`<bdi>${en?'Correct! +50':'صح! ‎+50'}</bdi><span dir="auto">${esc(q.e)}</span>`,'ok')}
-  else{hearts--;hitFx=1;beep(160,.3,'sawtooth',.07);wrong.push(q);const en=!isAr(q.t);toast(`<bdi dir="auto">${en?'Wrong! Answer: ':'خطأ! الجواب: '}<span class="mono" style="display:inline;color:inherit">${esc(q.right)}</span></bdi><span dir="auto">${esc(q.e)}</span>`,'bad')}
+  else{hitFx=1;beep(160,.3,'sawtooth',.07);wrong.push(q);const en=!isAr(q.t);toast(`<bdi dir="auto">${en?'Wrong! Answer: ':'خطأ! الجواب: '}<span class="mono" style="display:inline;color:inherit">${esc(q.right)}</span></bdi><span dir="auto">${esc(q.e)}</span>`,'bad')}
   $('q').classList.remove('on');activeGate=null;nextQ=2.2;hud();
-  if(asked>=queue.length||hearts<=0)finT=setTimeout(finish,ok?900:1200);
+  if(asked>=queue.length)finT=setTimeout(finish,ok?900:1200);
 }
 function finish(){
   if(st!=='run')return;st='end';$('q').classList.remove('on');
   if(score>best){best=score;try{localStorage.setItem('coderun-best',best)}catch(e){}}
-  const won=hearts>0;
-  $('endT').innerHTML=won?(right===queue.length?'ممتاز! <b>كلها صح</b>':'خلّصت <b>الجولة</b>'):'خلصت <b>القلوب</b>';
+  $('endT').innerHTML=right===queue.length?'ممتاز! <b>كلها صح</b>':'خلّصت <b>الجولة</b>';
   $('eS').textContent=score;$('eC').textContent=`${right}/${asked}`;$('eB').textContent=best;
   $('review').innerHTML=wrong.length?'<strong>راجع هذي:</strong>'+wrong.map(q=>`<div dir="${isAr(q.t)?'rtl':'ltr'}">${esc(q.t)}${q.c?` <code>${esc(q.c.split('\n').slice(-1)[0])}</code>`:''}<br>${isAr(q.t)?'الجواب:':'Answer:'} <i class="mono">${esc(q.right)}</i> — ${esc(q.e)}</div>`).join(''):'';
   if(topic==='file'&&fileQs.length){const left=fileQs.filter(q=>!fileSeen.has(q[1])).length;$('review').insertAdjacentHTML('afterbegin',`<p>${left?`باقي <b>${left}</b> سؤال من ملفك ما جاك — العب مرة ثانية وتطلع لك`:'خلّصت كل أسئلة ملفك 🎉'}</p>`)}
@@ -435,14 +434,14 @@ Read ${img?'the content in the attached image':'this part of the lesson'} and co
 - Every definition and term: put the definition in the question and make the options term names, e.g. "Which term means: …?". The reverse is fine when the definition is short.
 - Every concept, main idea, property, function, cause and effect.
 - Every table: turn each row or comparison into a question, e.g. "According to the table, which … ?".
-- Classifications, types, examples, numbers, laws, formulas and the order of steps.
-Skip: essay questions and open exercises, introductions and general talk, opinions, and anything that does not work as multiple choice.
+- Classifications, types, examples, characteristics, differences, and the order of steps.
+Skip: ANY equations, formulas, calculations, math problems or questions whose answer is a number; essay questions and open exercises, introductions and general talk, opinions, and anything that does not work as multiple choice.
 One question per fact, no repeats, up to ${max} questions (fewer if the content is short).
 Language: write EVERYTHING in English — questions, all options and explanations — even when the content is in Arabic or another language (translate it, using the standard English terms).
 Format:
 - Long text goes in the question; exactly 3 options, very short (one or two words, under 22 characters) because they are printed on a small sign.
 - Exactly one correct option; the wrong options come from the same lesson and are plausible.
-- "code": a short code snippet or formula if the question needs one, otherwise "".
+- "code": always "".
 - "explain": one short sentence explaining the answer.
 Return JSON only, nothing before or after:
 [{"q":"...","code":"","options":["...","...","..."],"answer":0,"explain":"..."}]${part?'\n\nContent:\n"""\n'+part+'\n"""':''}`}
@@ -455,11 +454,13 @@ function chunks(text){
   if(cur.trim())out.push(cur);return out;
 }
 const normQ=s=>String(s).replace(/[\sً-ْ«»"'؟?.,:،]/g,'').toLowerCase();
+const NUMERIC=/^[\s\d.,%+\-−×x*/÷=^()°]+$/;
 function addQs(arr){
   const seen=new Set(fileQs.map(q=>normQ(q[1])));let n=0;
   for(const o of arr){
     if(!(o&&typeof o.q==='string'&&Array.isArray(o.options)&&o.options.length===3&&[0,1,2].includes(+o.answer)))continue;
-    const k=normQ(o.q);if(!k||seen.has(k))continue;seen.add(k);n++;
+    if(o.options.filter(x=>NUMERIC.test(String(x))).length>=2||/[=÷×^]|\d\s*[+\-*/]\s*\d/.test(String(o.q)))continue;  // drop maths / number questions
+    o.code='';const k=normQ(o.q);if(!k||seen.has(k))continue;seen.add(k);n++;
     fileQs.push(['file',String(o.q).slice(0,300),String(o.code||'').slice(0,240),o.options.map(x=>String(x).slice(0,40)),+o.answer,String(o.explain||'').slice(0,200)]);
   }
   if(fileQs.length){
