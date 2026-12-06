@@ -59,6 +59,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .review div{background:#ffffff12;border-radius:10px;padding:8px 10px;border-inline-start:4px solid var(--bad)}
 .review i{font-style:normal;color:var(--acc)}
 .legend{max-width:560px;margin:14px auto 0;padding:0 16px;color:var(--mut);font-size:14px;display:flex;gap:14px;flex-wrap:wrap}
+.ov{justify-content:safe center}
+.up{width:100%;max-width:420px;display:grid;gap:8px;background:#ffffff10;border-radius:16px;padding:10px}
+.drop{display:grid;gap:2px;border:2px dashed #ffffff66;border-radius:12px;padding:10px;cursor:pointer;transition:.15s}
+.drop.over,.drop:hover{border-color:var(--acc);background:#ffd23f1a}
+.drop span{font-size:13px;color:#cfc8de;overflow-wrap:anywhere}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop:focus-within{outline:3px solid #fff;outline-offset:2px}
+.up textarea{width:100%;border-radius:10px;border:0;padding:8px 10px;font:16px Cairo;resize:vertical;background:#fff;color:#1d2030}
+.mk{background:#ffffff1a}.mk:disabled{opacity:.5;cursor:wait}
+.stat{font-size:14px;color:#e6e1f0;min-height:1.4em}.stat.ok{color:#7ff0b8}.stat.bad{color:#ff9aa5}
 @media(max-width:600px){h1{font-size:26px}.ov h2{font-size:36px}.game{height:calc(100vh - 110px);min-height:480px;border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.q,.toast{transition:none}}
 </style>
@@ -78,8 +88,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
     <div class="ov" id="start">
       <h2>ركض <b>الكود</b></h2>
-      <p>كل شوي تطلع بوابة سؤال عن أساسيات البرمجة (بايثون). انتقل للمسار اللي فيه الجواب الصح قبل ما توصلها، وتفادى الحشرات 🐞</p>
+      <p>انتقل لمسار الجواب الصح قبل البوابة، وتفادى الحشرات 🐞</p>
       <div class="chips" id="topics"></div>
+      <div class="up" id="up" hidden>
+        <label class="drop" id="drop" for="file">
+          <b>📄 أو ارفع ملفك وتصير اللعبة عنه</b>
+          <span id="fname">PDF · Word · صورة · نص — اضغط أو اسحب الملف هنا</span>
+          <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv,.json,.py,.js,.html,.java,.c,.cpp,image/*">
+        </label>
+        <textarea id="paste" rows="2" placeholder="أو الصق النص هنا…"></textarea>
+        <button class="chip mk" id="make">سوّ أسئلة من ملفي ✨</button>
+        <div class="stat" id="stat" role="status"></div>
+      </div>
       <button class="go" id="go">ابدأ الجري ←</button>
       <div class="keys">الأسهم ← → أو A / D · أو اسحب / اضغط يمين ويسار الشاشة</div>
     </div>
@@ -169,7 +189,7 @@ function sx(x,z){return W/2+x*FX()/z}
 function sc(z){return H*.52/z*0.9}                  // pixels per world unit at depth z
 
 function start(){
-  let pool=QS.filter(q=>topic==='all'||q[0]===topic);
+  let pool=topic==='file'?fileQs:QS.filter(q=>topic==='all'||q[0]===topic);
   queue=shuffle(pool.slice()).slice(0,ROUND).map(q=>{const idx=shuffle([0,1,2]);return{t:q[1],c:q[2],o:idx.map(i=>q[3][i]),a:idx.indexOf(q[4]),e:q[5],right:q[3][q[4]]}});
   score=0;hearts=3;lane=1;px=0;dist=0;v=10;t=0;objs=[];asked=0;right=0;wrong=[];nextQ=3.5;nextSpawn=14;activeGate=null;parts=[];
   $('start').hidden=$('end').hidden=true;$('q').classList.remove('on');st='run';hud();last=performance.now();requestAnimationFrame(loop);beep(520,.1);
@@ -348,6 +368,7 @@ function x0(d,k){return d<0?-k*.16:k*.08}
 /* ---------- input ---------- */
 function move(d){if(st!=='run')return;const n=Math.max(0,Math.min(2,lane+d));if(n!==lane){lane=n;beep(420,.04,'triangle',.03);markLane()}}
 addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('textarea,input'))return;
   if(['ArrowLeft','KeyA'].includes(e.code)){move(-1);e.preventDefault()}
   else if(['ArrowRight','KeyD'].includes(e.code)){move(1);e.preventDefault()}
   else if(e.code==='Escape'||e.code==='KeyP')togglePause();
@@ -361,6 +382,72 @@ function togglePause(){if(st==='run'){st='pause';$('pausedOv').hidden=false}else
 $('pause').onclick=togglePause;$('resume').onclick=togglePause;
 $('go').onclick=start;$('again').onclick=start;
 $('menu').onclick=()=>{st='menu';$('end').hidden=true;$('start').hidden=false};
+/* ---------- questions from the player's own file ---------- */
+let fileQs=[],upFile=null,sampler=null;
+const stat=(m,c='')=>{$('stat').textContent=m;$('stat').className='stat '+c};
+if(window.claude&&claude.use)claude.use('sample').then(s=>{if(s){sampler=s;$('up').hidden=false}}).catch(()=>{});
+function pickFile(f){if(!f)return;upFile=f;$('fname').textContent=f.name;stat('')}
+$('file').onchange=e=>pickFile(e.target.files[0]);
+const dr=$('drop');
+dr.addEventListener('dragover',e=>{e.preventDefault();dr.classList.add('over')});
+dr.addEventListener('dragleave',()=>dr.classList.remove('over'));
+dr.addEventListener('drop',e=>{e.preventDefault();dr.classList.remove('over');pickFile(e.dataTransfer.files[0])});
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)})}
+async function pdfText(f){
+  if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')}
+  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+  for(let i=1;i<=Math.min(doc.numPages,40)&&out.length<40000;i++){stat(`أقرأ صفحة ${i} من ${doc.numPages}…`);const c=await (await doc.getPage(i)).getTextContent();out+=c.items.map(it=>it.str).join(' ')+'\n'}
+  return out;
+}
+async function docxText(f){
+  if(!window.mammoth)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+  return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
+}
+async function makeQs(){
+  if(!sampler)return;
+  const pasted=$('paste').value.trim();
+  if(!upFile&&!pasted)return stat('اختر ملف أو الصق نص أول','bad');
+  $('make').disabled=$('go').disabled=true;
+  try{
+    let text=pasted,images=[];
+    if(upFile){
+      const n=upFile.name.toLowerCase();
+      stat('أقرأ الملف…');
+      if(upFile.type.startsWith('image/')){
+        const lim=await sampler.limits().catch(()=>({}));
+        if(!lim.images)throw new Error('الصور غير مدعومة هنا، جرّب PDF أو نص');
+        images=[upFile];
+      }
+      else if(n.endsWith('.pdf'))text=await pdfText(upFile)+'\n'+text;
+      else if(n.endsWith('.docx'))text=await docxText(upFile)+'\n'+text;
+      else text=await upFile.text()+'\n'+text;
+    }
+    text=text.replace(/\s+\n/g,'\n').slice(0,30000);
+    if(!images.length&&text.trim().length<40)throw new Error('ما لقيت نص كافي في الملف (لو PDF مصوّر ارفعه كصورة)');
+    stat('أجهّز لك الأسئلة… (ثواني)');
+    const prompt=`أنت تصنع أسئلة لعبة جري تعليمية من محتوى دراسي.
+اقرأ المحتوى ${images.length?'في الصورة المرفقة':'التالي'} واكتب 12 سؤال اختيار من متعدد تغطي أهم أفكاره.
+الشروط:
+- اكتب السؤال والشرح بنفس لغة المحتوى (إذا كان عربي فبالعربي).
+- لكل سؤال 3 خيارات فقط، كل خيار قصير جداً (أقل من 22 حرف) لأنه يُكتب على لوحة صغيرة.
+- خيار واحد صحيح فقط، والخطأ معقول وليس سخيف.
+- "code": سطر أو أسطر قصيرة من المحتوى إن كان السؤال عن كود أو معادلة، وإلا "".
+- "explain": جملة واحدة قصيرة تشرح الجواب.
+أرجع JSON فقط بهذا الشكل بدون أي كلام:
+[{"q":"...","code":"","options":["...","...","..."],"answer":0,"explain":"..."}]
+${images.length?'':'\nالمحتوى:\n"""\n'+text+'\n"""'}`;
+    const res=await sampler.json(prompt,{images:images.length?images:undefined,modelTier:'default'});
+    const arr=(Array.isArray(res)?res:res&&res.questions||[]).filter(o=>o&&typeof o.q==='string'&&Array.isArray(o.options)&&o.options.length===3&&[0,1,2].includes(+o.answer));
+    if(arr.length<3)throw new Error('ما قدرت أطلع أسئلة كافية من هذا الملف، جرّب ملف ثاني');
+    fileQs=arr.slice(0,15).map(o=>['file',String(o.q).slice(0,160),String(o.code||'').slice(0,240),o.options.map(x=>String(x).slice(0,40)),+o.answer,String(o.explain||'').slice(0,200)]);
+    let fc=$('topics').querySelector('[data-k=file]');
+    if(!fc){fc=document.createElement('button');fc.className='chip';fc.dataset.k='file';$('topics').prepend(fc)}
+    fc.textContent='📄 ملفي ('+fileQs.length+')';fc.click();
+    stat(`جاهز! ${fileQs.length} سؤال من ملفك، اضغط ابدأ الجري`,'ok');
+  }catch(e){stat(e&&e.code==='rate_limited'?'طلبات كثيرة، انتظر دقيقة وجرّب':e&&e.code==='not_granted'?'ما تم السماح بالطلب':(e&&e.message&&/[؀-ۿ]/.test(e.message)?e.message:'صار خطأ، جرّب مرة ثانية'),'bad')}
+  finally{$('make').disabled=$('go').disabled=false}
+}
+$('make').onclick=makeQs;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='run')togglePause()});
 new MutationObserver(()=>{if(st!=='run')draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 document.fonts&&document.fonts.ready.then(()=>{if(st!=='run')draw()});
