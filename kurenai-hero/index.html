@@ -60,7 +60,7 @@ html:not(.m-play) #replay{display:none}
 .band{position:absolute;left:0;top:-80px;width:90px;height:160px;background:linear-gradient(90deg,transparent,rgba(220,20,40,.25) 30%,rgba(255,120,135,.85) 55%,rgba(220,20,40,.2) 75%,transparent)}
 .gsvg{mix-blend-mode:screen}
 .gsvg path{fill:none;stroke-linecap:round}
-.dash-c{stroke-dasharray:.06 3}.dash-rc{stroke-dasharray:.1 3}.dash-rm{stroke-dasharray:.18 3}.dash-rg{stroke-dasharray:.3 3}.dash-m{stroke-dasharray:.1 3}.dash-g{stroke-dasharray:.15 3}.dash-s{stroke-dasharray:.05 3}
+.dash-c{stroke-dasharray:.06 3}.dash-m{stroke-dasharray:.1 3}.dash-g{stroke-dasharray:.15 3}.dash-s{stroke-dasharray:.05 3}
 .still,.dbg{display:none}
 html.paths .dbg{display:inline}
 
@@ -74,7 +74,7 @@ html.paths .dbg{display:inline}
 .kfill{left:394px;top:81px;width:147px;height:1522px;overflow:hidden;opacity:0;mix-blend-mode:screen;
   -webkit-mask-image:url(img/katana-sword.webp);-webkit-mask-size:100% 100%;mask-image:url(img/katana-sword.webp);mask-size:100% 100%}
 .ktint{position:absolute;left:0;width:100%;top:363px;bottom:0;transform-origin:50% 0;background:linear-gradient(to bottom,rgba(255,90,105,.6),rgba(220,20,40,.32))}
-.kbar{position:absolute;left:0;width:100%;top:349px;height:28px;background:linear-gradient(to bottom,transparent,rgba(255,244,245,.95),transparent)}
+.kbar{position:absolute;left:0;width:100%;top:-14px;height:28px;background:linear-gradient(to bottom,transparent,rgba(255,244,245,.95),transparent)}
 .kglow{left:360px;top:40px;width:220px;height:1620px;opacity:0;mix-blend-mode:screen}
 
 /* strike */
@@ -111,7 +111,7 @@ html.m-scroll .hint{display:block}
 
 @media (prefers-reduced-motion:reduce){
   .copy>*{opacity:1}.shade{opacity:.12}.still{display:inline}.hint{display:none!important}
-  .scene-k{opacity:1}.kglow{opacity:.7}#kpulse{display:none}.khalo{opacity:.85}
+  .scene-k{opacity:1}.kglow{opacity:.7}.khalo{opacity:.85}
   .ctl{display:none}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -138,24 +138,17 @@ html.m-scroll .hint{display:block}
       <img class="ksword" src="img/katana-sword.webp" alt="" width="147" height="1522">
       <div class="kfill" id="kfill"><div class="ktint" id="ktint"></div><div class="kbar" id="kbar"></div></div>
       <img class="kglow" id="kglow" src="img/katana-glow.webp" alt="" width="220" height="1620">
-      <img class="kglow" id="kpulse" src="img/katana-glow.webp" alt="" width="220" height="1620">
       <svg class="klayer gsvg" viewBox="0 0 941 1672" aria-hidden="true">
-        <defs><filter id="kGlowF" x="360" y="420" width="220" height="1240" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        <defs><filter id="kGlowF" x="360" y="40" width="220" height="1620" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
         <g class="still"><path class="k-edge" stroke="#dc1428" stroke-width="5" filter="url(#kGlowF)" opacity=".75"/><path class="k-edge" stroke="#ffb3bc" stroke-width="1"/></g>
         <g id="kGlint" opacity="0">
-          <path class="k-edge dash-g" id="kgG" pathLength="1" stroke="#dc1428" stroke-width="9" filter="url(#kGlowF)"/>
-          <path class="k-edge dash-m" id="kgM" pathLength="1" stroke="#ff4558" stroke-width="3"/>
-          <path class="k-edge dash-c" id="kgC" pathLength="1" stroke="#fff3f4" stroke-width="1.3"/>
+          <path class="k-pa dash-g" id="kgG" pathLength="1" stroke="#dc1428" stroke-width="9" filter="url(#kGlowF)"/>
+          <path class="k-pa dash-m" id="kgM" pathLength="1" stroke="#ff4558" stroke-width="3"/>
+          <path class="k-pa dash-c" id="kgC" pathLength="1" stroke="#fff3f4" stroke-width="1.3"/>
+          <path class="k-pb dash-g" id="kgSG" pathLength="1" stroke="#dc1428" stroke-width="7" filter="url(#kGlowF)"/>
+          <path class="k-pb dash-m" id="kgSM" pathLength="1" stroke="#ff4558" stroke-width="2.2"/>
+          <path class="k-pb dash-c" id="kgSC" pathLength="1" stroke="#fff3f4" stroke-width="1"/>
           <g id="kflareT"><g id="kflare"><circle r="20" fill="url(#rFlare)"/><path d="M-32 0H32M0-10V10" stroke="#fff" stroke-width="1.2" opacity=".9"/></g></g>
-        </g>
-        <g id="kRun" opacity="0">
-          <path class="k-edge dash-rg" id="krEG" pathLength="1" stroke="#dc1428" stroke-width="15" filter="url(#kGlowF)"/>
-          <path class="k-edge dash-rm" id="krEM" pathLength="1" stroke="#ff4558" stroke-width="4.2"/>
-          <path class="k-edge dash-rc" id="krEC" pathLength="1" stroke="#fff3f4" stroke-width="1.9"/>
-          <path class="k-spine dash-rg" id="krSG" pathLength="1" stroke="#dc1428" stroke-width="11" filter="url(#kGlowF)"/>
-          <path class="k-spine dash-rm" id="krSM" pathLength="1" stroke="#ff4558" stroke-width="3"/>
-          <path class="k-spine dash-rc" id="krSC" pathLength="1" stroke="#fff3f4" stroke-width="1.4"/>
-          <g id="krFT"><g id="krF"><circle r="110" fill="url(#rFlare)" opacity=".42"/><circle r="26" fill="url(#rFlare)"/><path d="M-38 0H38M0-12V12" stroke="#fff" stroke-width="1.2" opacity=".9"/></g></g>
         </g>
         <g class="dbg"><path class="k-edge" stroke="#2ee6ff" stroke-width="1.4" stroke-dasharray="6 4"/><path class="k-spine" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3"/></g>
       </svg>
@@ -249,8 +242,7 @@ const glint=$('#glint'), gG=$('#gGlow'), gM=$('#gMid'), gC=$('#gCore'), gS=$('#g
 const chainFront=$('#chainFront'), chainBack=$('#chainBack');
 const slash=$('#slash'), slPaths=[$('#slG'),$('#slM'),$('#slC')], flash=$('#flash');
 const sceneK=$('#sceneK'), kworld=$('#kworld'), khalo=$('#khalo'), kfill=$('#kfill'), ktint=$('#ktint'), kbar=$('#kbar'), kglow=$('#kglow');
-const kGlint=$('#kGlint'), kgG=$('#kgG'), kgM=$('#kgM'), kgC=$('#kgC'), kflareT=$('#kflareT'), kflare=$('#kflare'), kpulse=$('#kpulse');
-const kRun=$('#kRun'), krEG=$('#krEG'), krEM=$('#krEM'), krEC=$('#krEC'), krSG=$('#krSG'), krSM=$('#krSM'), krSC=$('#krSC'), krFT=$('#krFT'), krF=$('#krF');
+const kGlint=$('#kGlint'), kgG=$('#kgG'), kgM=$('#kgM'), kgC=$('#kgC'), kflareT=$('#kflareT'), kflare=$('#kflare'), kgSG=$('#kgSG'), kgSM=$('#kgSM'), kgSC=$('#kgSC');
 if(location.hash==='#paths')root.classList.add('paths');
 const lerp=(a,b,t)=>a+(b-a)*t;
 
@@ -276,6 +268,9 @@ function cr(P,n=14){const o=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max
 const KEL=cr(K_EDGE), KSL=cr(K_SPINE);
 const pd=P=>'M'+P.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L');
 $$('.k-edge').forEach(p=>p.setAttribute('d',pd(KEL)));
+/* the single light pass: from the top of the hilt, down both sides of the grip, over the guard, down edge and spine to the point */
+const KPA=cr([[497,90],[497,260],[497,426],[496,462],...K_EDGE]), KPB=cr([[440,90],[440,260],[440,426],[439,462],...K_SPINE]);
+$$('.k-pa').forEach(p=>p.setAttribute('d',pd(KPA)));$$('.k-pb').forEach(p=>p.setAttribute('d',pd(KPB)));
 $$('.k-spine').forEach(p=>p.setAttribute('d',pd(KSL)));
 
 /* ---- chains: helices split into front and back links ---- */
@@ -358,10 +353,8 @@ function renderK(){
 }
 
 /* ---- per tick: derive the picture from the tweened values, so play, scrub and seek all agree ---- */
-const trav={u:0}, ku={u:0}, klit={v:0}, runP={u:1,p:0,s:0}, BAND_L=475, SP=5.1;
-let RUN_T=1e9, runDir=1, runLast=1;
+const trav={u:0}, ku={u:0}, BAND_L=475, SP=5.1;
 function dash(c,m,g,h,dir=1,L=[.06,.1,.15]){if(dir>0){c.style.strokeDashoffset=L[0]-h;m.style.strokeDashoffset=L[1]-h;g.style.strokeDashoffset=L[2]-h}else c.style.strokeDashoffset=m.style.strokeDashoffset=g.style.strokeDashoffset=-h}
-const RUN_L=[.1,.18,.3];
 function frame(){
   if(!cur)return;
   const t=cur.tl.time();
@@ -382,40 +375,14 @@ function frame(){
   if(t>=SP&&t<SP+1.7)syncB();
   /* katana */
   renderK();
-  const kgo=+kGlint.getAttribute('opacity')||0,kh=Math.min(1,ku.u+.01);
-  if(kgo>0){const p=at(KEL,kh);dash(kgC,kgM,kgG,kh);kflareT.setAttribute('transform',`translate(${f2(p.x)} ${f2(p.y)}) rotate(${p.ang.toFixed(1)})`)}
-  const rs=runP.s;
-  if(rs>0){
-    const u=runP.u,pz=runP.p;if(Math.abs(u-runLast)>1e-5)runDir=u>runLast?1:-1;runLast=u;
-    kRun.setAttribute('opacity',rs.toFixed(3));
-    dash(krEC,krEM,krEG,u,runDir,RUN_L);dash(krSC,krSM,krSG,u,runDir,RUN_L);
-    const p=at(KEL,u);
-    krFT.setAttribute('transform',`translate(${f2(p.x)} ${f2(p.y)}) rotate(${p.ang.toFixed(1)}) scale(${(.75+.8*pz).toFixed(3)})`);
-    krF.setAttribute('opacity',(.55+.45*pz).toFixed(3));
-    kpulse.style.opacity=(rs*(.3+.6*pz+.15*Math.sin(gsap.ticker.time*2.4))).toFixed(3);
-  }else if(kRun.getAttribute('opacity')!=='0'){kRun.setAttribute('opacity',0);kpulse.style.opacity=0}
-  const kih=chainHead(KLINKS,ku.u>0?kh:-1);
-  KLINKS.forEach((k,i)=>{
-    const f=k.front?1:.6;let o=klit.v*(k.front?.45:.15);
-    if(kgo>0)o=Math.max(o,kgo*f*along(i,kih));
-    if(rs>0)o=Math.max(o,rs*f*lobe(Math.abs(k.a-runP.u),.18));
-    lightLink(k,o);
-  });
-  /* once the katana is lit, its edge light keeps going: along, stop, back, stop */
-  if(t>=RUN_T)startRun();else stopRun();
+  /* one pass, top to bottom: the white bar fills the steel, the glint runs both sides, the chain coils on behind it (unlit) */
+  const kh=Math.min(1,ku.u+.01),kp=at(KPA,kh);
+  kbar.style.transform=`translateY(${f2(kp.y-81)}px)`;
+  ktint.style.transform=`scaleY(${clamp01((kp.y-444)/1159).toFixed(4)})`;
+  if((+kGlint.getAttribute('opacity')||0)>0){dash(kgC,kgM,kgG,kh);dash(kgSC,kgSM,kgSG,kh);kflareT.setAttribute('transform',`translate(${f2(kp.x)} ${f2(kp.y)}) rotate(${kp.ang.toFixed(1)})`)}
+  chainHead(KLINKS,ku.u>0?(kp.y-492)/1101:-1);
 }
 gsap.ticker.add(frame);
-let runOn=false,runTl=null,runIn=null;
-const bump=()=>gsap.timeline().to(runP,{p:1,duration:.16,ease:'power2.out'}).to(runP,{p:0,duration:.5,ease:'power2.in'});
-function startRun(){
-  if(runOn)return;runOn=true;Object.assign(runP,{u:1,p:0,s:0});runLast=1;runDir=1;
-  runIn=gsap.to(runP,{s:1,duration:.4,ease:'power1.out'});
-  runTl=gsap.timeline({repeat:-1})
-    .add(bump(),0).to(runP,{u:0,duration:1.15,ease:'power2.inOut'},.55)
-    .add(bump(),1.58).to(runP,{u:1,duration:1.15,ease:'power2.inOut'},2.25);
-}
-function stopRun(){if(!runOn)return;runOn=false;runTl&&runTl.kill();runIn&&runIn.kill();runTl=runIn=null;runP.s=0}
-
 /* ---- the master timeline ---- */
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ignoreMobileResize:true});
@@ -471,19 +438,16 @@ function build(mobile){
   const L0=SP+1.25;
   tl.fromTo(khalo,{opacity:0,scale:.6},{opacity:1,scale:1,duration:1.5,ease:'power2.out',...IR},L0);
   tl.fromTo(kfill,{opacity:0},{opacity:1,duration:.15,...IR},L0);
-  tl.fromTo(ktint,{scaleY:0},{scaleY:1,duration:1.1,ease:'power2.inOut',...IR},L0);
-  tl.fromTo(kbar,{y:0,opacity:1},{y:1159,duration:1.1,ease:'power2.inOut',...IR},L0);
-  tl.fromTo(kbar,{opacity:1},{opacity:0,duration:.3,...IR},L0+1.05);
+  const D=1.6;   // one pass, top of the hilt → point, once
+  tl.fromTo(kbar,{opacity:1},{opacity:0,duration:.3,...IR},L0+D-.05);
   tl.fromTo(kGlint,{attr:{opacity:0}},{attr:{opacity:1},duration:.15,...IR},L0);
-  tl.fromTo(ku,{u:0},{u:1,duration:1.1,ease:'power2.inOut',...IR},L0);
-  tl.fromTo(kflare,{scale:1,opacity:1},{scale:3,opacity:0,duration:.6,ease:'power2.out',...IR},L0+1.05);
-  tl.fromTo(kGlint,{attr:{opacity:1}},{attr:{opacity:0},duration:.45,...IR},L0+1.15);
-  tl.fromTo(kglow,{opacity:0},{opacity:1,duration:1,ease:'power1.out',...IR},L0+.4);
-  tl.fromTo(kfill,{opacity:1},{opacity:.16,duration:.8,...IR},L0+1.2);
-  tl.fromTo(klit,{v:0},{v:1,duration:1.2,...IR},L0+.6);
-  RUN_T=L0+1.2;
-  tl.set(copy2,{visibility:'visible'},L0+1.45);
-  tl.fromTo(copy2Els,{opacity:0,y:18},{opacity:1,y:0,duration:.8,stagger:.08,ease:'power2.out',...IR},L0+1.5);
+  tl.fromTo(ku,{u:0},{u:1,duration:D,ease:'power2.inOut',...IR},L0);
+  tl.fromTo(kflare,{scale:1,opacity:1},{scale:3,opacity:0,duration:.6,ease:'power2.out',...IR},L0+D-.05);
+  tl.fromTo(kGlint,{attr:{opacity:1}},{attr:{opacity:0},duration:.45,...IR},L0+D+.05);
+  tl.fromTo(kglow,{opacity:0},{opacity:1,duration:1,ease:'power1.out',...IR},L0+.6);
+  tl.fromTo(kfill,{opacity:1},{opacity:.16,duration:.8,...IR},L0+D+.1);
+  tl.set(copy2,{visibility:'visible'},L0+D+.35);
+  tl.fromTo(copy2Els,{opacity:0,y:18},{opacity:1,y:0,duration:.8,stagger:.08,ease:'power2.out',...IR},L0+D+.4);
 
   gsap.from(stage,{opacity:0,duration:1.4,ease:'power1.out'});
   const intro=()=>gsap.fromTo('#copy',{opacity:0,y:16},{opacity:1,y:0,duration:.9,delay:.35,ease:'power2.out'});
@@ -492,7 +456,7 @@ function build(mobile){
     mode=m;try{localStorage.setItem('kr-mode',m)}catch(e){}
     $$('.ctl [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
     root.classList.toggle('m-play',m==='play');root.classList.toggle('m-scroll',m==='scroll');
-    stopRun();if(st){st.kill();st=null}
+    if(st){st.kill();st=null}
     window.scrollTo(0,0);
     if(m==='scroll'){
       tl.pause(0);intro();
@@ -505,15 +469,15 @@ function build(mobile){
     }
   }
   setMode(mode);
-  cur={tl,setMode,replay:()=>{stopRun();tl.restart();intro()}};
-  return ()=>{stopRun();if(st)st.kill();tl.kill();breath.kill();cur=null;Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0})};
+  cur={tl,setMode,replay:()=>{tl.restart();intro()}};
+  return ()=>{if(st)st.kill();tl.kill();breath.kill();cur=null;Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0})};
 }
 /* reduced motion: the full shot with one static red edge and the chain on the blade, then the katana as its own still screen */
 function still(){
   Z=2.2;BGD=1;layout();Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0});render();
   for(const k of BLINKS){reveal(k,2);lightLink(k,k.front?.22:0)}
-  Object.assign(kc,{s:1,y:0,r:0});klit.v=1;
-  for(const k of KLINKS){reveal(k,2);lightLink(k,k.front?.35:.12)}
+  Object.assign(kc,{s:1,y:0,r:0});
+  for(const k of KLINKS)reveal(k,2);
   const ck=$('#calmK');ck.hidden=false;ck.append(sceneK,copy2);renderK();
   root.classList.remove('m-play','m-scroll');
 }
@@ -526,7 +490,7 @@ mm.add({desk:'(min-width: 768px) and (prefers-reduced-motion: no-preference)',mo
 $$('.ctl [data-mode]').forEach(b=>b.addEventListener('click',()=>cur&&b.dataset.mode!==mode&&cur.setMode(b.dataset.mode)));
 $('#replay').addEventListener('click',()=>cur&&cur.replay());
 const ro=new ResizeObserver(()=>{layout();render();renderK()});ro.observe(hero);
-window.__kr={get tl(){return cur&&cur.tl},cam,runP,links:LINKS.length,blinks:BLINKS.length,klinks:KLINKS.length};
+window.__kr={get tl(){return cur&&cur.tl},cam,ku,links:LINKS.length,blinks:BLINKS.length,klinks:KLINKS.length};
 }
 </script>
 </body>
