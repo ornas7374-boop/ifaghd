@@ -60,7 +60,7 @@ html:not(.m-play) #replay{display:none}
 .band{position:absolute;left:0;top:-80px;width:90px;height:160px;background:linear-gradient(90deg,transparent,rgba(220,20,40,.25) 30%,rgba(255,120,135,.85) 55%,rgba(220,20,40,.2) 75%,transparent)}
 .gsvg{mix-blend-mode:screen}
 .gsvg path{fill:none;stroke-linecap:round}
-.dash-c{stroke-dasharray:.06 3}.dash-m{stroke-dasharray:.1 3}.dash-g{stroke-dasharray:.15 3}.dash-s{stroke-dasharray:.05 3}.dash-i{stroke-dasharray:.07 3}
+.dash-c{stroke-dasharray:.06 3}.dash-rc{stroke-dasharray:.1 3}.dash-rm{stroke-dasharray:.18 3}.dash-rg{stroke-dasharray:.3 3}.dash-m{stroke-dasharray:.1 3}.dash-g{stroke-dasharray:.15 3}.dash-s{stroke-dasharray:.05 3}
 .still,.dbg{display:none}
 html.paths .dbg{display:inline}
 
@@ -111,7 +111,7 @@ html.m-scroll .hint{display:block}
 
 @media (prefers-reduced-motion:reduce){
   .copy>*{opacity:1}.shade{opacity:.12}.still{display:inline}.hint{display:none!important}
-  .scene-k{opacity:1}.kglow{opacity:.7}.khalo{opacity:.85}
+  .scene-k{opacity:1}.kglow{opacity:.7}#kpulse{display:none}.khalo{opacity:.85}
   .ctl{display:none}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -128,7 +128,7 @@ html.m-scroll .hint{display:block}
 </header>
 
 <main>
-<section class="hero" id="hero" aria-label="ساموراي أمام قمر أحمر يلمع حدّ سيفه، ثم ضربة تشق المشهد ويظهر السيف وحده يتوهج ويلتف حوله جنزير">
+<section class="hero" id="hero" aria-label="ساموراي أمام قمر أحمر، يجري الضوء على حدّ سيفه ويلتف حوله جنزير، ثم ضربة تشق المشهد ويظهر السيف وحده يتوهج ويلتف حوله جنزير">
  <div class="stage" id="stage">
   <div class="scene-k" id="sceneK">
     <div class="kworld" id="kworld">
@@ -138,6 +138,7 @@ html.m-scroll .hint{display:block}
       <img class="ksword" src="img/katana-sword.webp" alt="" width="147" height="1522">
       <div class="kfill" id="kfill"><div class="ktint" id="ktint"></div><div class="kbar" id="kbar"></div></div>
       <img class="kglow" id="kglow" src="img/katana-glow.webp" alt="" width="220" height="1620">
+      <img class="kglow" id="kpulse" src="img/katana-glow.webp" alt="" width="220" height="1620">
       <svg class="klayer gsvg" viewBox="0 0 941 1672" aria-hidden="true">
         <defs><filter id="kGlowF" x="360" y="420" width="220" height="1240" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
         <g class="still"><path class="k-edge" stroke="#dc1428" stroke-width="5" filter="url(#kGlowF)" opacity=".75"/><path class="k-edge" stroke="#ffb3bc" stroke-width="1"/></g>
@@ -147,9 +148,14 @@ html.m-scroll .hint{display:block}
           <path class="k-edge dash-c" id="kgC" pathLength="1" stroke="#fff3f4" stroke-width="1.3"/>
           <g id="kflareT"><g id="kflare"><circle r="20" fill="url(#rFlare)"/><path d="M-32 0H32M0-10V10" stroke="#fff" stroke-width="1.2" opacity=".9"/></g></g>
         </g>
-        <g id="kIdle" opacity="0">
-          <path class="k-edge dash-i" id="kiG" pathLength="1" stroke="#dc1428" stroke-width="6" filter="url(#kGlowF)" opacity=".7"/>
-          <path class="k-edge dash-i" id="kiC" pathLength="1" stroke="#ffe3e6" stroke-width=".9"/>
+        <g id="kRun" opacity="0">
+          <path class="k-edge dash-rg" id="krEG" pathLength="1" stroke="#dc1428" stroke-width="15" filter="url(#kGlowF)"/>
+          <path class="k-edge dash-rm" id="krEM" pathLength="1" stroke="#ff4558" stroke-width="4.2"/>
+          <path class="k-edge dash-rc" id="krEC" pathLength="1" stroke="#fff3f4" stroke-width="1.9"/>
+          <path class="k-spine dash-rg" id="krSG" pathLength="1" stroke="#dc1428" stroke-width="11" filter="url(#kGlowF)"/>
+          <path class="k-spine dash-rm" id="krSM" pathLength="1" stroke="#ff4558" stroke-width="3"/>
+          <path class="k-spine dash-rc" id="krSC" pathLength="1" stroke="#fff3f4" stroke-width="1.4"/>
+          <g id="krFT"><g id="krF"><circle r="110" fill="url(#rFlare)" opacity=".42"/><circle r="26" fill="url(#rFlare)"/><path d="M-38 0H38M0-12V12" stroke="#fff" stroke-width="1.2" opacity=".9"/></g></g>
         </g>
         <g class="dbg"><path class="k-edge" stroke="#2ee6ff" stroke-width="1.4" stroke-dasharray="6 4"/><path class="k-spine" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3"/></g>
       </svg>
@@ -164,6 +170,7 @@ html.m-scroll .hint{display:block}
       <svg class="layer chain-back" id="chainBack" viewBox="0 0 736 1307" aria-hidden="true"></svg>
       <img class="warrior" src="img/warrior.webp" alt="" width="478" height="1076">
       <div class="sword" id="sword">
+        <svg class="layer chain-back" id="bChainBack" viewBox="0 0 736 1307" aria-hidden="true"></svg>
         <img class="blade" src="img/sword.webp" alt="" width="385" height="402">
         <div class="sheen" id="sheen"><div class="band-wrap"><div class="band" id="band"></div></div></div>
         <svg class="layer gsvg" viewBox="0 0 736 1307" aria-hidden="true">
@@ -181,13 +188,14 @@ html.m-scroll .hint{display:block}
           </g>
           <g class="dbg"><path class="p-edge" stroke="#2ee6ff" stroke-width="1.2" stroke-dasharray="6 4"/><path class="p-spine" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/></g>
         </svg>
+        <svg class="layer" id="bChainFront" viewBox="0 0 736 1307" aria-hidden="true"><path class="dbg" id="bRoute" fill="none" stroke="#ffd400" stroke-width="1" stroke-dasharray="4 4"/></svg>
       </div>
       <svg class="layer" id="chainFront" viewBox="0 0 736 1307" aria-hidden="true">
         <defs>
           <g id="lf"><rect x="-6.2" y="-3.3" width="12.4" height="6.6" rx="3.3" fill="none" stroke="#050203" stroke-width="3.6"/><rect x="-6.2" y="-3.3" width="12.4" height="6.6" rx="3.3" fill="none" stroke="#6f6468" stroke-width="2"/><path d="M-3.4 -3.3H3.4" stroke="#e2d8da" stroke-width=".8" stroke-linecap="round"/></g>
           <g id="le"><rect x="-6.4" y="-1.5" width="12.8" height="3" rx="1.5" fill="#4d4346" stroke="#050203" stroke-width="1"/><path d="M-4.6 -.7H4.6" stroke="#c9bdc0" stroke-width=".7" stroke-linecap="round"/></g>
-          <rect id="lfr" x="-6.2" y="-3.3" width="12.4" height="6.6" rx="3.3" fill="none" stroke="#ff4558" stroke-width="1.6"/>
-          <rect id="ler" x="-6.4" y="-1.5" width="12.8" height="3" rx="1.5" fill="#ff4558"/>
+          <g id="lfr"><rect x="-6.2" y="-3.3" width="12.4" height="6.6" rx="3.3" fill="none" stroke="#dc1428" stroke-width="5.5" opacity=".38"/><rect x="-6.2" y="-3.3" width="12.4" height="6.6" rx="3.3" fill="none" stroke="#ff4558" stroke-width="1.9"/><rect x="-6.2" y="-3.3" width="12.4" height="6.6" rx="3.3" fill="none" stroke="#fff0f2" stroke-width=".7"/></g>
+          <g id="ler"><rect x="-6.4" y="-1.5" width="12.8" height="3" rx="1.5" fill="none" stroke="#dc1428" stroke-width="3.6" opacity=".38"/><rect x="-6.4" y="-1.5" width="12.8" height="3" rx="1.5" fill="#ff4558"/><path d="M-4.6 -.4H4.6" stroke="#fff1f3" stroke-width=".6" stroke-linecap="round"/></g>
         </defs>
         <path class="dbg" id="chainRoute" fill="none" stroke="#ffd400" stroke-width="1" stroke-dasharray="4 4"/>
       </svg>
@@ -241,7 +249,8 @@ const glint=$('#glint'), gG=$('#gGlow'), gM=$('#gMid'), gC=$('#gCore'), gS=$('#g
 const chainFront=$('#chainFront'), chainBack=$('#chainBack');
 const slash=$('#slash'), slPaths=[$('#slG'),$('#slM'),$('#slC')], flash=$('#flash');
 const sceneK=$('#sceneK'), kworld=$('#kworld'), khalo=$('#khalo'), kfill=$('#kfill'), ktint=$('#ktint'), kbar=$('#kbar'), kglow=$('#kglow');
-const kGlint=$('#kGlint'), kgG=$('#kgG'), kgM=$('#kgM'), kgC=$('#kgC'), kflareT=$('#kflareT'), kflare=$('#kflare'), kIdle=$('#kIdle'), kiG=$('#kiG'), kiC=$('#kiC');
+const kGlint=$('#kGlint'), kgG=$('#kgG'), kgM=$('#kgM'), kgC=$('#kgC'), kflareT=$('#kflareT'), kflare=$('#kflare'), kpulse=$('#kpulse');
+const kRun=$('#kRun'), krEG=$('#krEG'), krEM=$('#krEM'), krEC=$('#krEC'), krSG=$('#krSG'), krSM=$('#krSM'), krSC=$('#krSC'), krFT=$('#krFT'), krF=$('#krF');
 if(location.hash==='#paths')root.classList.add('paths');
 const lerp=(a,b,t)=>a+(b-a)*t;
 
@@ -256,7 +265,7 @@ $$('.p-spine').forEach(p=>p.setAttribute('d',qd(SPINE)));
 function lut(q,n=260){const P=[];for(let i=0;i<=n;i++){const t=i/n,a=(1-t)**2,b=2*(1-t)*t,c=t*t;P.push({x:a*q[0][0]+b*q[1][0]+c*q[2][0],y:a*q[0][1]+b*q[1][1]+c*q[2][1]})}return norm(P)}
 function norm(P){let L=0;P.forEach((p,i)=>{if(i)L+=Math.hypot(p.x-P[i-1].x,p.y-P[i-1].y);p.l=L});P.forEach(p=>p.l/=L);return P}
 function at(P,u){u=Math.min(1,Math.max(0,u));let lo=0,hi=P.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(P[m].l<u)lo=m;else hi=m}const a=P[lo],b=P[hi],k=(u-a.l)/((b.l-a.l)||1);return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,ang:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI}}
-const EL=lut(EDGE);
+const EL=lut(EDGE), SL=lut(SPINE);
 const SW=1.045, CAM_END=.86;                            // the sword grows a little faster (nearer the lens); the camera stops short of the tip
 const edgeWorld=(u,sw=SW)=>{const p=at(EL,u);return{x:HILT.x+sw*(p.x-HILT.x),y:HILT.y+sw*(p.y-HILT.y),ang:p.ang}};
 
@@ -273,7 +282,7 @@ $$('.k-spine').forEach(p=>p.setAttribute('d',pd(KSL)));
 const NS='http://www.w3.org/2000/svg';
 function buildChain(hx,front,back,route,step,scale){
   const pts=[];let len=0,pv=null;
-  for(let i=0;i<=3000;i++){const p=hx(i/3000);if(pv)len+=Math.hypot(p.x-pv.x,p.y-pv.y);p.l=len;pts.push(p);pv=p}
+  for(let i=0;i<=3000;i++){const p=hx(i/3000);if(p.a==null)p.a=i/3000;if(pv)len+=Math.hypot(p.x-pv.x,p.y-pv.y);p.l=len;pts.push(p);pv=p}
   route.setAttribute('d','M'+pts.filter((_,i)=>i%10===0).map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L'));
   const out=[];let j=0,k=0;
   for(let L=0;L<=len;L+=step,k++){
@@ -283,21 +292,40 @@ function buildChain(hx,front,back,route,step,scale){
     const inner=document.createElementNS(NS,'g');
     inner.innerHTML=`<use href="#${face?'lf':'le'}" opacity="${isF?(.72+.28*Math.max(0,s)).toFixed(2):1}"/><use href="#${face?'lfr':'ler'}" opacity="0"/>`;
     g.appendChild(inner);(isF?front:back).appendChild(g);
-    out.push({el:inner,rf:inner.lastChild,x:a.x,y:a.y,front:isF,o:0});
+    out.push({el:inner,rf:inner.lastChild,x:a.x,y:a.y,a:a.a,front:isF,o:0});
   }
   return out;
 }
 /* around the warrior: from the hand, up the torso, ending behind him */
-const LINKS=buildChain(t=>{const th=1.1+t*2.35*Math.PI*2;return{x:lerp(292,276,t)+lerp(152,124,t)*Math.cos(th),y:lerp(806,548,t)+lerp(30,24,t)*Math.sin(th),th}},chainFront,chainBack,$('#chainRoute'),8.4,1);
+const LINKS=buildChain(t=>{const th=1.1+t*2.35*Math.PI*2;return{x:lerp(292,276,t)+lerp(152,124,t)*Math.cos(th),y:lerp(806,548,t)+lerp(30,24,t)*Math.sin(th),th}},chainFront,chainBack,$('#chainRoute'),9.6,1.15);
+/* around the blade: a heavy chain from the guard to near the point, in front of and behind the steel.
+   a = position along the blade (0 hilt → 1 tip), so it can coil on behind the light and carry it */
+const bladeAt=a=>{const e=at(EL,a),s=at(SL,a);return{x:(e.x+s.x)/2,y:(e.y+s.y)/2,ex:e.x-s.x,ey:e.y-s.y}};
+const BLINKS=buildChain(t=>{
+  const a=lerp(.035,.9,t),m=bladeAt(a),m1=bladeAt(Math.max(0,a-.01)),m2=bladeAt(Math.min(1,a+.01));
+  let tx=m2.x-m1.x,ty=m2.y-m1.y;const tn=Math.hypot(tx,ty);tx/=tn;ty/=tn;
+  let nx=-ty,ny=tx;if(nx*m.ex+ny*m.ey<0){nx=-nx;ny=-ny}
+  const th=Math.PI/2+t*4.5*Math.PI*2,R=lerp(36,25,t),q=lerp(10,7,t),c=Math.cos(th),sn=Math.sin(th);
+  return{x:m.x+nx*R*c+tx*q*sn,y:m.y+ny*R*c+ty*q*sn,th,a};
+},$('#bChainFront'),$('#bChainBack'),$('#bRoute'),14,1.7);
 /* around the katana: from under the guard, down the blade, ending behind it */
-const KLINKS=buildChain(t=>{const th=Math.PI/2+t*3.6*Math.PI*2;return{x:lerp(467,461,t)+lerp(64,54,t)*Math.cos(th),y:lerp(515,1320,t)+lerp(17,14,t)*Math.sin(th),th}},$('#kChainFront'),$('#kChainBack'),$('#kRoute'),12.4,1.5);
-function glowLinks(L,x,y,str,R,lit){
-  for(const k of L){if(!k.front)continue;let o=lit*.4;if(str>0){const d=Math.hypot(k.x-x,k.y-y);o=Math.max(o,str*Math.max(0,1-d/R)**1.6)}o=Math.round(o*40)/40;if(o!==k.o){k.o=o;k.rf.setAttribute('opacity',o)}}
-}
+const KLINKS=buildChain(t=>{const th=Math.PI/2+t*3.3*Math.PI*2,y=lerp(515,1345,t);return{x:lerp(467,461,t)+lerp(72,62,t)*Math.cos(th),y:y+lerp(22,18,t)*Math.sin(th),th,a:(y-492)/1101}},$('#kChainFront'),$('#kChainBack'),$('#kRoute'),20.5,2.5);
+const clamp01=v=>v<0?0:v>1?1:v;
+const lobe=(d,W)=>d<W?(1-d/W)**1.5:0;
+/* light on a chain that is coiling on: brightest on the newest links, fading back along the chain */
+function chainHead(L,r){let n=0;for(const k of L){reveal(k,r);n+=k.p}return n-1}
+const along=(i,ih)=>{const d=ih-i;return d<-.6?0:d<=0?1:Math.max(Math.exp(-d/6),.15)};
+/* a link coils on as the light passes it (with a small overshoot), then catches the light */
+function reveal(k,r){const p=Math.round(clamp01((r+.045-k.a)/.05)*20)/20;if(p!==k.p){k.p=p;const q=p-1,sc=.35+.65*(1+2.70158*q*q*q+1.70158*q*q);k.el.setAttribute('opacity',p);k.el.setAttribute('transform',`scale(${sc.toFixed(3)})`)}}
+function lightLink(k,o){o=Math.round(o*40)/40;if(o!==k.o){k.o=o;k.rf.setAttribute('opacity',o)}}
 
 /* the second half of the warrior frame, for the cut: a static copy of the same layers */
 const world2=world.cloneNode(true);world2.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));world2.removeAttribute('id');hB.appendChild(world2);
 const WORLDS=[world,world2], BGS=[bg,world2.querySelector('.bg')], SWORDS=[sword,world2.querySelector('.sword')], BODIES=[body,world2.querySelector('.body')];
+/* the strike lands while the edge is still lit, so the copy mirrors the live parts until the halves are gone */
+const AL=[...world.querySelectorAll('*')], BL=[...world2.querySelectorAll('*')], IX=new Map(AL.map((e,i)=>[e,i]));
+const PAIRS=[glint,gG,gM,gC,gS,flareT,flare,sheen,band,...[...LINKS,...BLINKS].flatMap(k=>[k.el,k.rf])].map(e=>[e,BL[IX.get(e)]]);
+function syncB(){for(const[a,b]of PAIRS){for(const n of['opacity','transform']){const v=a.getAttribute(n);if(v!==b.getAttribute(n)){if(v===null)b.removeAttribute(n);else b.setAttribute(n,v)}}const c=a.style.cssText;if(c!==b._c){b._c=c;b.style.cssText=c}}}
 
 /* ---- cameras ---- */
 const cam={x:REST.x,y:REST.y,s:1,r:0};
@@ -330,40 +358,63 @@ function renderK(){
 }
 
 /* ---- per tick: derive the picture from the tweened values, so play, scrub and seek all agree ---- */
-const trav={u:0}, ku={u:0}, klit={v:0}, idleP={u:0,s:0}, BAND_L=475;
-let lastGo=0;
-function dash(c,m,g,h){c.style.strokeDashoffset=.06-h;m.style.strokeDashoffset=.1-h;g.style.strokeDashoffset=.15-h}
+const trav={u:0}, ku={u:0}, klit={v:0}, runP={u:1,p:0,s:0}, BAND_L=475, SP=5.1;
+let RUN_T=1e9, runDir=1, runLast=1;
+function dash(c,m,g,h,dir=1,L=[.06,.1,.15]){if(dir>0){c.style.strokeDashoffset=L[0]-h;m.style.strokeDashoffset=L[1]-h;g.style.strokeDashoffset=L[2]-h}else c.style.strokeDashoffset=m.style.strokeDashoffset=g.style.strokeDashoffset=-h}
+const RUN_L=[.1,.18,.3];
 function frame(){
   if(!cur)return;
   const t=cur.tl.time();
-  /* warrior */
-  if(t>2.5&&t<5){const p=edgeWorld(trav.u*CAM_END);render(p.x,p.y,cam.s,-.18*p.ang)}else render();
-  const go=+glint.getAttribute('opacity')||0;
+  /* warrior: the camera rides the edge from 2.5s and holds at its end for the strike */
+  if(t>2.5){const p=edgeWorld(trav.u*CAM_END);render(p.x,p.y,cam.s,-.18*p.ang)}else render();
+  const go=+glint.getAttribute('opacity')||0,h=Math.min(1,trav.u+.012);
   if(go>0){
-    const h=Math.min(1,trav.u+.012);dash(gC,gM,gG,h);gS.style.strokeDashoffset=.05-(h-.05);
+    dash(gC,gM,gG,h);gS.style.strokeDashoffset=.05-(h-.05);
     const p=at(EL,h);flareT.setAttribute('transform',`translate(${f2(p.x)} ${f2(p.y)}) rotate(${p.ang.toFixed(1)})`);
     band.style.transform=`translateX(${((h-.09)*BAND_L-45).toFixed(1)}px) skewX(-20deg)`;
-    const w=edgeWorld(h);glowLinks(LINKS,w.x,w.y,go,175,0);
-  }else if(lastGo>0)glowLinks(LINKS,0,0,0,1,0);
-  lastGo=go;
+  }
+  /* the blade chain coils on right behind the light, and the light runs along it */
+  const bh=chainHead(BLINKS,trav.u>0?h:-1);
+  BLINKS.forEach((k,i)=>lightLink(k,go*(k.front?1:.65)*along(i,bh)));
+  /* the torso chain catches the glow near the hilt */
+  const w=edgeWorld(h);
+  for(const k of LINKS)lightLink(k,go>0&&k.front?go*Math.max(0,1-Math.hypot(k.x-w.x,k.y-w.y)/175)**1.6:0);
+  if(t>=SP&&t<SP+1.7)syncB();
   /* katana */
   renderK();
-  const kgo=+kGlint.getAttribute('opacity')||0;let hx=0,hy=0,hs=0;
-  if(kgo>0){const h=Math.min(1,ku.u+.01),p=at(KEL,h);dash(kgC,kgM,kgG,h);kflareT.setAttribute('transform',`translate(${f2(p.x)} ${f2(p.y)}) rotate(${p.ang.toFixed(1)})`);hx=p.x;hy=p.y;hs=kgo}
-  if(idleP.s>0){kIdle.setAttribute('opacity',1);kiG.style.strokeDashoffset=kiC.style.strokeDashoffset=.07-idleP.u;const p=at(KEL,idleP.u);hx=p.x;hy=p.y;hs=.55*Math.sin(Math.PI*idleP.u)}
-  else if(kIdle.getAttribute('opacity')!=='0')kIdle.setAttribute('opacity',0);
-  glowLinks(KLINKS,hx,hy,hs,190,klit.v);
-  /* idle glint once the whole film has settled */
-  if(cur.tl.progress()>=.999)startIdle(mode==='play'?1.4:1);else stopIdle();
+  const kgo=+kGlint.getAttribute('opacity')||0,kh=Math.min(1,ku.u+.01);
+  if(kgo>0){const p=at(KEL,kh);dash(kgC,kgM,kgG,kh);kflareT.setAttribute('transform',`translate(${f2(p.x)} ${f2(p.y)}) rotate(${p.ang.toFixed(1)})`)}
+  const rs=runP.s;
+  if(rs>0){
+    const u=runP.u,pz=runP.p;if(Math.abs(u-runLast)>1e-5)runDir=u>runLast?1:-1;runLast=u;
+    kRun.setAttribute('opacity',rs.toFixed(3));
+    dash(krEC,krEM,krEG,u,runDir,RUN_L);dash(krSC,krSM,krSG,u,runDir,RUN_L);
+    const p=at(KEL,u);
+    krFT.setAttribute('transform',`translate(${f2(p.x)} ${f2(p.y)}) rotate(${p.ang.toFixed(1)}) scale(${(.75+.8*pz).toFixed(3)})`);
+    krF.setAttribute('opacity',(.55+.45*pz).toFixed(3));
+    kpulse.style.opacity=(rs*(.3+.6*pz+.15*Math.sin(gsap.ticker.time*2.4))).toFixed(3);
+  }else if(kRun.getAttribute('opacity')!=='0'){kRun.setAttribute('opacity',0);kpulse.style.opacity=0}
+  const kih=chainHead(KLINKS,ku.u>0?kh:-1);
+  KLINKS.forEach((k,i)=>{
+    const f=k.front?1:.6;let o=klit.v*(k.front?.45:.15);
+    if(kgo>0)o=Math.max(o,kgo*f*along(i,kih));
+    if(rs>0)o=Math.max(o,rs*f*lobe(Math.abs(k.a-runP.u),.18));
+    lightLink(k,o);
+  });
+  /* once the katana is lit, its edge light keeps going: along, stop, back, stop */
+  if(t>=RUN_T)startRun();else stopRun();
 }
 gsap.ticker.add(frame);
-let idleOn=false,idleTl=null,idleCall=null;
-function idleRun(){
-  idleTl=gsap.timeline({onComplete:()=>{idleCall=gsap.delayedCall(gsap.utils.random(4,6),idleRun)}})
-    .set(idleP,{u:0,s:1}).to(idleP,{u:1,duration:.8,ease:'power2.inOut'}).set(idleP,{s:0});
+let runOn=false,runTl=null,runIn=null;
+const bump=()=>gsap.timeline().to(runP,{p:1,duration:.16,ease:'power2.out'}).to(runP,{p:0,duration:.5,ease:'power2.in'});
+function startRun(){
+  if(runOn)return;runOn=true;Object.assign(runP,{u:1,p:0,s:0});runLast=1;runDir=1;
+  runIn=gsap.to(runP,{s:1,duration:.4,ease:'power1.out'});
+  runTl=gsap.timeline({repeat:-1})
+    .add(bump(),0).to(runP,{u:0,duration:1.15,ease:'power2.inOut'},.55)
+    .add(bump(),1.58).to(runP,{u:1,duration:1.15,ease:'power2.inOut'},2.25);
 }
-function startIdle(first){if(idleOn)return;idleOn=true;idleCall=gsap.delayedCall(first,idleRun)}
-function stopIdle(){if(!idleOn)return;idleOn=false;idleCall&&idleCall.kill();idleTl&&idleTl.kill();idleCall=idleTl=null;idleP.s=0}
+function stopRun(){if(!runOn)return;runOn=false;runTl&&runTl.kill();runIn&&runIn.kill();runTl=runIn=null;runP.s=0}
 
 /* ---- the master timeline ---- */
 gsap.registerPlugin(ScrollTrigger);
@@ -375,51 +426,49 @@ function build(mobile){
   Z=mobile?1.6:2.2;BGD=mobile?1:.9;layout();
   Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0});render();
   Object.assign(kc,{s:1.18,y:8,r:-7});renderK();
-  const E0=edgeWorld(0),E1=edgeWorld(CAM_END);
+  const E0=edgeWorld(0);
   hB.style.clipPath=CLIP_B;
   const breath=gsap.to(BODIES,{scale:1.01,duration:3.4,ease:'sine.inOut',yoyo:true,repeat:-1,transformOrigin:'368px 1150px'});
-  gsap.set([...LINKS,...KLINKS].map(k=>k.el),{transformOrigin:'50% 50%'});gsap.set([flare,kflare],{transformOrigin:'50% 50%'});
+  gsap.set(LINKS.map(k=>k.el),{transformOrigin:'50% 50%'});gsap.set([flare,kflare],{transformOrigin:'50% 50%'});
+  gsap.set(copyEls,{opacity:1});gsap.set(copy2,{visibility:'hidden'});   // on narrow screens the copy boxes carry a dark backing: keep them out while empty
   const tl=gsap.timeline({paused:true});
   const IR={immediateRender:false};
 
   /* ACT 1 — the warrior and his blade */
-  /* establish (0–1s): still, dark; light comes up a little */
+  /* establish (0–1s): still, dark; the headline is up; light comes up a little */
   tl.fromTo(shade,{opacity:.55},{opacity:.12,duration:1.2,ease:'power1.out'},0);
-  /* chain wrap: link by link from the hand, spiralling up the torso */
   tl.fromTo(LINKS.map(k=>k.el),{opacity:0,scale:.25},{opacity:1,scale:1,duration:.3,ease:'back.out(3)',stagger:{each:2.2/LINKS.length}},.25);
-  /* push-in toward the hilt (1–2.5s) */
+  /* push-in toward the hilt (1–2.5s); the headline steps aside */
   tl.fromTo(cam,{x:REST.x,y:REST.y,s:1,r:0},{x:E0.x,y:E0.y,s:Z,r:-.18*E0.ang,duration:1.5,ease:'power3.inOut',...IR},1);
-  /* edge travel, hilt → tip (2.5–5s), the glint and the sheen riding on it */
+  tl.fromTo(copyEls,{opacity:1,y:0},{opacity:0,y:-12,duration:.45,stagger:.04,ease:'power2.in',...IR},1.9);
+  tl.set('#copy',{visibility:'hidden'},2.45);
+  /* edge travel, hilt → tip (2.5–5s): the glint runs the edge, the chain coils round the blade behind it and carries the light */
   tl.fromTo(glint,{attr:{opacity:0}},{attr:{opacity:1},duration:.25,...IR},2.4);
   tl.fromTo(sheen,{opacity:0},{opacity:.55,duration:.4,...IR},2.55);
   tl.fromTo(flare,{scale:.3},{scale:1,duration:.4,ease:'back.out(2)',...IR},2.45);
   tl.fromTo(trav,{u:0},{u:1,duration:2.5,ease:'power2.inOut',...IR},2.5);
-  /* pull-back to the full shot (5–6.5s) */
-  tl.fromTo(flare,{scale:1,opacity:1},{scale:2.6,opacity:0,duration:.6,ease:'power2.out',...IR},4.95);
-  tl.fromTo(sheen,{opacity:.55},{opacity:0,duration:.4,...IR},4.9);
-  tl.fromTo(glint,{attr:{opacity:1}},{attr:{opacity:0},duration:.5,...IR},5.05);
-  tl.fromTo(cam,{x:E1.x,y:E1.y,s:Z,r:-.18*E1.ang},{x:REST.x,y:REST.y,s:1,r:0,duration:1.5,ease:'expo.out',...IR},5);
-  tl.fromTo(copyEls,{opacity:0,y:18},{opacity:1,y:0,duration:.8,stagger:.08,ease:'power2.out',...IR},5.6);
 
-  /* ACT 2 — the strike: wind-up, one cut across the frame, the frame splits along it */
-  const T=8;
-  tl.fromTo(copyEls,{opacity:1,y:0},{opacity:0,y:-12,duration:.35,stagger:.04,ease:'power2.in',...IR},T);
-  tl.fromTo(cam,{s:1},{s:1.07,duration:.55,ease:'power2.in',...IR},T+.05);
-  tl.fromTo(slPaths,{strokeDashoffset:1},{strokeDashoffset:0,duration:.14,ease:'power4.in',...IR},T+.6);
-  tl.fromTo(flash,{opacity:0},{opacity:.5,duration:.05,...IR},T+.72);
-  tl.fromTo(flash,{opacity:.5},{opacity:0,duration:.5,ease:'power2.out',...IR},T+.77);
-  tl.set(hA,{clipPath:CLIP_A},T+.74);
-  tl.set(hB,{visibility:'visible'},T+.74);
-  tl.to(stage,{keyframes:{x:[0,-14,11,-8,5,-2,0],y:[0,7,-6,4,-2,1,0],easeEach:'none'},duration:.45},T+.74);
-  tl.fromTo(hA,{xPercent:0,yPercent:0,rotation:0},{xPercent:-10,yPercent:-22,rotation:-4,duration:1.5,ease:'power3.inOut',...IR},T+.8);
-  tl.fromTo(hB,{xPercent:0,yPercent:0,rotation:0},{xPercent:10,yPercent:22,rotation:4,duration:1.5,ease:'power3.inOut',...IR},T+.8);
-  tl.fromTo([hA,hB],{opacity:1},{opacity:0,duration:.6,ease:'power1.in',...IR},T+1.75);
-  tl.fromTo(slPaths,{opacity:1},{opacity:0,duration:.7,ease:'power1.in',...IR},T+1);
+  /* ACT 2 — the strike, the moment the light reaches the point: one cut, the frame splits along it */
+  const S=SP-.12;
+  tl.fromTo(flare,{scale:1,opacity:1},{scale:3.2,opacity:0,duration:.45,ease:'power2.out',...IR},4.9);
+  tl.fromTo(sheen,{opacity:.55},{opacity:0,duration:.3,...IR},4.9);
+  tl.fromTo(slPaths,{strokeDashoffset:1},{strokeDashoffset:0,duration:.13,ease:'power4.in',...IR},S);
+  tl.fromTo(flash,{opacity:0},{opacity:.5,duration:.04,...IR},SP-.02);
+  tl.fromTo(flash,{opacity:.5},{opacity:0,duration:.5,ease:'power2.out',...IR},SP+.02);
+  tl.set(hA,{clipPath:CLIP_A},SP);
+  tl.set(hB,{visibility:'visible'},SP);
+  tl.to(stage,{keyframes:{x:[0,-14,11,-8,5,-2,0],y:[0,7,-6,4,-2,1,0],easeEach:'none'},duration:.45},SP);
+  tl.fromTo(hA,{xPercent:0,yPercent:0,rotation:0},{xPercent:-10,yPercent:-22,rotation:-4,duration:1.5,ease:'power3.inOut',...IR},SP+.05);
+  tl.fromTo(hB,{xPercent:0,yPercent:0,rotation:0},{xPercent:10,yPercent:22,rotation:4,duration:1.5,ease:'power3.inOut',...IR},SP+.05);
+  tl.fromTo(glint,{attr:{opacity:1}},{attr:{opacity:0},duration:.4,...IR},SP+.15);
+  tl.fromTo(slPaths,{opacity:1},{opacity:0,duration:.7,ease:'power1.in',...IR},SP+.3);
+  tl.fromTo([hA,hB],{opacity:1},{opacity:0,duration:.6,ease:'power1.in',...IR},SP+1);
 
-  /* ACT 3 — the katana alone: it rises from the gap, light fills the blade, the chain coils around it */
-  tl.fromTo(sceneK,{opacity:0},{opacity:1,duration:.5,ease:'power1.out',...IR},T+.85);
-  tl.fromTo(kc,{s:1.18,y:8,r:-7},{s:1,y:0,r:0,duration:1.7,ease:'power3.out',...IR},T+.95);
-  const L0=T+2.5;
+  /* ACT 3 — the katana alone: it rises from the gap, light runs down it with the chain coiling on behind,
+     then the edge light keeps travelling along both edges, stopping at each end */
+  tl.fromTo(sceneK,{opacity:0},{opacity:1,duration:.5,ease:'power1.out',...IR},SP+.1);
+  tl.fromTo(kc,{s:1.18,y:8,r:-7},{s:1,y:0,r:0,duration:1.7,ease:'power3.out',...IR},SP+.2);
+  const L0=SP+1.25;
   tl.fromTo(khalo,{opacity:0,scale:.6},{opacity:1,scale:1,duration:1.5,ease:'power2.out',...IR},L0);
   tl.fromTo(kfill,{opacity:0},{opacity:1,duration:.15,...IR},L0);
   tl.fromTo(ktint,{scaleY:0},{scaleY:1,duration:1.1,ease:'power2.inOut',...IR},L0);
@@ -428,40 +477,43 @@ function build(mobile){
   tl.fromTo(kGlint,{attr:{opacity:0}},{attr:{opacity:1},duration:.15,...IR},L0);
   tl.fromTo(ku,{u:0},{u:1,duration:1.1,ease:'power2.inOut',...IR},L0);
   tl.fromTo(kflare,{scale:1,opacity:1},{scale:3,opacity:0,duration:.6,ease:'power2.out',...IR},L0+1.05);
-  tl.fromTo(kGlint,{attr:{opacity:1}},{attr:{opacity:0},duration:.45,...IR},L0+1.1);
-  tl.fromTo(kglow,{opacity:0},{opacity:1,duration:1,ease:'power1.out',...IR},L0+.5);
-  tl.fromTo(kfill,{opacity:1},{opacity:.42,duration:.8,...IR},L0+1.2);
-  const C0=L0+1.3;
-  tl.fromTo(KLINKS.map(k=>k.el),{opacity:0,scale:.25},{opacity:1,scale:1,duration:.3,ease:'back.out(3)',stagger:{each:1.9/KLINKS.length}},C0);
-  tl.fromTo(klit,{v:0},{v:1,duration:1.4,...IR},C0+.3);
-  tl.fromTo(copy2Els,{opacity:0,y:18},{opacity:1,y:0,duration:.8,stagger:.08,ease:'power2.out',...IR},C0+2.1);
+  tl.fromTo(kGlint,{attr:{opacity:1}},{attr:{opacity:0},duration:.45,...IR},L0+1.15);
+  tl.fromTo(kglow,{opacity:0},{opacity:1,duration:1,ease:'power1.out',...IR},L0+.4);
+  tl.fromTo(kfill,{opacity:1},{opacity:.16,duration:.8,...IR},L0+1.2);
+  tl.fromTo(klit,{v:0},{v:1,duration:1.2,...IR},L0+.6);
+  RUN_T=L0+1.2;
+  tl.set(copy2,{visibility:'visible'},L0+1.45);
+  tl.fromTo(copy2Els,{opacity:0,y:18},{opacity:1,y:0,duration:.8,stagger:.08,ease:'power2.out',...IR},L0+1.5);
 
   gsap.from(stage,{opacity:0,duration:1.4,ease:'power1.out'});
+  const intro=()=>gsap.fromTo('#copy',{opacity:0,y:16},{opacity:1,y:0,duration:.9,delay:.35,ease:'power2.out'});
   let st=null;
   function setMode(m){
     mode=m;try{localStorage.setItem('kr-mode',m)}catch(e){}
     $$('.ctl [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
     root.classList.toggle('m-play',m==='play');root.classList.toggle('m-scroll',m==='scroll');
-    stopIdle();if(st){st.kill();st=null}
+    stopRun();if(st){st.kill();st=null}
     window.scrollTo(0,0);
     if(m==='scroll'){
-      tl.pause(0);
-      st=ScrollTrigger.create({trigger:hero,start:'top top',end:()=>'+='+Math.round(innerHeight*5),pin:true,scrub:.7,animation:tl,invalidateOnRefresh:true,
+      tl.pause(0);intro();
+      st=ScrollTrigger.create({trigger:hero,start:'top top',end:()=>'+='+Math.round(innerHeight*3.5),pin:true,scrub:.7,animation:tl,invalidateOnRefresh:true,
         onUpdate:s=>{hint.style.opacity=String(Math.max(0,1-s.progress*40))}});
       ScrollTrigger.refresh();
     }else{
       hint.style.opacity='0';
-      Promise.all($$('#stage img').map(i=>i.decode?i.decode().catch(()=>{}):0)).then(()=>tl.restart());
+      Promise.all($$('#stage img').map(i=>i.decode?i.decode().catch(()=>{}):0)).then(()=>{tl.restart();intro()});
     }
   }
   setMode(mode);
-  cur={tl,setMode,replay:()=>{stopIdle();tl.restart()}};
-  return ()=>{stopIdle();if(st)st.kill();tl.kill();breath.kill();cur=null;Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0})};
+  cur={tl,setMode,replay:()=>{stopRun();tl.restart();intro()}};
+  return ()=>{stopRun();if(st)st.kill();tl.kill();breath.kill();cur=null;Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0})};
 }
-/* reduced motion: the full shot with one static red edge, then the katana as its own still screen */
+/* reduced motion: the full shot with one static red edge and the chain on the blade, then the katana as its own still screen */
 function still(){
   Z=2.2;BGD=1;layout();Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0});render();
-  Object.assign(kc,{s:1,y:0,r:0});klit.v=1;glowLinks(KLINKS,0,0,0,1,1);
+  for(const k of BLINKS){reveal(k,2);lightLink(k,k.front?.22:0)}
+  Object.assign(kc,{s:1,y:0,r:0});klit.v=1;
+  for(const k of KLINKS){reveal(k,2);lightLink(k,k.front?.35:.12)}
   const ck=$('#calmK');ck.hidden=false;ck.append(sceneK,copy2);renderK();
   root.classList.remove('m-play','m-scroll');
 }
@@ -474,7 +526,7 @@ mm.add({desk:'(min-width: 768px) and (prefers-reduced-motion: no-preference)',mo
 $$('.ctl [data-mode]').forEach(b=>b.addEventListener('click',()=>cur&&b.dataset.mode!==mode&&cur.setMode(b.dataset.mode)));
 $('#replay').addEventListener('click',()=>cur&&cur.replay());
 const ro=new ResizeObserver(()=>{layout();render();renderK()});ro.observe(hero);
-window.__kr={get tl(){return cur&&cur.tl},cam,links:LINKS.length,klinks:KLINKS.length};
+window.__kr={get tl(){return cur&&cur.tl},cam,runP,links:LINKS.length,blinks:BLINKS.length,klinks:KLINKS.length};
 }
 </script>
 </body>
