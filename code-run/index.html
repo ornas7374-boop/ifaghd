@@ -161,19 +161,40 @@ const QS=[
 ['lists','وش الناتج؟','len([1, 2, 3, 4])',['3','4','5'],1,'len تحسب عدد العناصر'],
 ['lists','وش يطبع البرنامج؟','nums = [4, 7, 9]\nprint(nums[-1])',['4','9','خطأ'],1,'الفهرس -1 يعني آخر عنصر'],
 ['lists','وش تسوي append؟','nums.append(5)',['تحذف 5','تضيف 5 بالآخر','ترتب القائمة'],1,'append تضيف عنصر في نهاية القائمة'],
+['hooke','ما هدف التجربة رقم (6)؟','',['تحقيق قانون هوك','قياس الكثافة','حساب السرعة'],0,'الهدف تحقيق قانون هوك وإيجاد قيمة ثابت النابض'],
+['hooke','ماذا يحدث للزنبرك عند تعليق كتلة M في نهايته؟','',['يستطيل','ينكمش','لا يتغير'],0,'القوة الناتجة عن الكتلة تسبب استطالة في طول الزنبرك'],
+['hooke','القوة التي تسببها الكتلة المعلّقة تُعطى بقانون؟','',['نيوتن الثاني','نيوتن الأول','أرخميدس'],0,'القوة تُعطى بقانون نيوتن الثاني: القوة = الكتلة × تسارع الجاذبية'],
+['hooke','في علاقة القوة، ماذا يمثّل الرمز g؟','',['تسارع الجاذبية','ثابت النابض','الاستطالة'],0,'g هو تسارع الجاذبية الأرضية'],
+['hooke','وحدة القوة تكون؟','',['نيوتن أو داين','متر أو سنتيمتر','كيلوجرام أو جرام'],0,'نيوتن أو داين حسب وحدة الكتلة والتسارع'],
+['hooke','حسب قانون هوك، تتناسب الاستطالة مع القوة المسببة لها تناسباً؟','',['طردياً','عكسياً','لا يوجد تناسب'],0,'الاستطالة تتناسب طردياً مع القوة المسببة للاستطالة'],
+['hooke','الاستطالة (Extension) تساوي؟','',['الطول − الطول الأصلي','الطول + الطول الأصلي','الطول الأصلي فقط'],0,'Extension = length − normal length'],
+['hooke','ما المصطلح الذي يعني: القوة اللازمة لإحداث تغيّر في الطول بمقدار الوحدة؟','',['ثابت النابض','الاستطالة','ميل الخط'],0,'هذا تعريف ثابت هوك (ثابت النابض)'],
+['hooke','من الأسماء الأخرى لثابت النابض؟','',['ثابت الصلابة','ثابت الجاذبية','ثابت التسارع'],0,'يسمى أيضاً ثابت القوة أو ثابت الصلابة'],
+['hooke','ما وحدة ثابت النابض k؟','',['N/m','m/kg','kg/m'],0,'نيوتن لكل متر لأنه قوة لكل وحدة طول'],
+['hooke','ما وحدة ميل الخط المستقيم في الرسم البياني؟','',['m/kg','N/m','N'],0,'الميل = الاستطالة (m) ÷ الكتلة (kg)'],
+['hooke','في الرسم البياني، على أي محور توضع الكتلة M؟','',['المحور الأفقي x','المحور الرأسي y','لا تُرسم'],0,'بالمقارنة مع معادلة الخط المستقيم، الكتلة على محور x'],
+['hooke','في الرسم البياني، على أي محور توضع الاستطالة Δx؟','',['المحور الرأسي y','المحور الأفقي x','لا تُرسم'],0,'الاستطالة على محور y'],
+['hooke','ما شكل العلاقة بين الكتلة والاستطالة في الرسم؟','',['خط مستقيم','منحنى','خط أفقي'],0,'تُقارن بمعادلة الخط المستقيم فتعطي خطاً مستقيماً'],
+['hooke','ميل الخط المستقيم يساوي تسارع الجاذبية مقسوماً على؟','',['ثابت النابض','الكتلة','الطول الأصلي'],0,'الميل = g ÷ k'],
+['hooke','كلما زاد ثابت النابض k، فإن ميل الخط؟','',['يقل','يزيد','يبقى ثابتاً'],0,'الميل = g ÷ k، فزيادة k تقلل الميل'],
+['hooke','نحسب ثابت النابض k من الرسم باستخدام؟','',['ميل الخط','طول الزنبرك','لون الزنبرك'],0,'نوجد الميل من الرسم ثم k = g ÷ الميل'],
+['hooke','ماذا يمثّل x₀ في رسم الزنبرك؟','',['الطول الأصلي','الاستطالة','الطول الكلي'],0,'x₀ هو الطول الأصلي (Normal Length)'],
+['hooke','ماذا يمثّل Δx في رسم الزنبرك؟','',['الاستطالة','الطول الأصلي','الكتلة'],0,'Δx هي الاستطالة (Extension)'],
+['hooke','الإشارة السالبة في قانون هوك تعني أن قوة النابض؟','',['عكس اتجاه الاستطالة','مع اتجاه الاستطالة','تساوي صفراً'],0,'قوة النابض تعاكس اتجاه الاستطالة وتحاول إرجاعه'],
+['hooke','أين توضع الكتل في التجربة؟','',['على الحامل','على الأرض','داخل الزنبرك'],0,'الكتل توضع على الحامل المعلّق بالزنبرك (Masses on holder)'],
 ];
-const TOPICS=[['all','الكل'],['types','أنواع البيانات'],['vars','المتغيرات'],['cond','الشروط'],['loops','الحلقات'],['funcs','الدوال'],['lists','القوائم']];
+const TOPICS=[['hooke','🧪 قانون هوك'],['all','البرمجة كلها'],['types','أنواع البيانات'],['vars','المتغيرات'],['cond','الشروط'],['loops','الحلقات'],['funcs','الدوال'],['lists','القوائم']];
 const ROUND=12,PZ=2.6,LX=[-1.25,0,1.25];
 const $=id=>document.getElementById(id);
 const C=$('c'),X=C.getContext('2d'),G=$('game');
-let W=0,H=0,topic='all',st='menu',score=0,hearts=3,lane=1,px=0,dist=0,v=10,t=0,objs=[],queue=[],asked=0,right=0,wrong=[],nextQ=0,nextSpawn=0,activeGate=null,parts=[],hitFx=0,okFx=0,last=0,best=0,bob=0;
+let W=0,H=0,topic='hooke',st='menu',score=0,hearts=3,lane=1,px=0,dist=0,v=10,t=0,objs=[],queue=[],asked=0,right=0,wrong=[],nextQ=0,nextSpawn=0,activeGate=null,parts=[],hitFx=0,okFx=0,last=0,best=0,bob=0;
 try{best=+localStorage.getItem('coderun-best')||0}catch(e){}
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 const isAr=s=>/[\u0600-\u06FF]/.test(s);
 
-$('topics').innerHTML=TOPICS.map(([k,n])=>`<button class="chip" data-k="${k}" aria-pressed="${k==='all'}">${n}</button>`).join('');
+$('topics').innerHTML=TOPICS.map(([k,n])=>`<button class="chip" data-k="${k}" aria-pressed="${k===topic}">${n}</button>`).join('');
 $('topics').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;topic=b.dataset.k;for(const c of $('topics').children)c.setAttribute('aria-pressed',c===b)};
 
 let raf=0,finT=0;
@@ -196,9 +217,9 @@ function sc(z){return H*.52/z*0.9}                  // pixels per world unit at 
 
 function start(){
   clearTimeout(finT);
-  let pool=topic==='file'?fileQs:QS.filter(q=>topic==='all'||q[0]===topic);
+  let pool=topic==='file'?fileQs:QS.filter(q=>topic==='all'?q[0]!=='hooke':q[0]===topic);
   if(topic==='file'){const un=pool.filter(q=>!fileSeen.has(q[1])),sn=pool.filter(q=>fileSeen.has(q[1]));pool=shuffle(un).concat(shuffle(sn))}else pool=shuffle(pool.slice());
-  queue=pool.slice(0,topic==='file'?15:ROUND).map(q=>{const idx=shuffle([0,1,2]);return{t:q[1],c:q[2],o:idx.map(i=>q[3][i]),a:idx.indexOf(q[4]),e:q[5],right:q[3][q[4]],src:q[1]}});
+  queue=pool.slice(0,topic==='file'?15:topic==='hooke'?pool.length:ROUND).map(q=>{const idx=shuffle([0,1,2]);return{t:q[1],c:q[2],o:idx.map(i=>q[3][i]),a:idx.indexOf(q[4]),e:q[5],right:q[3][q[4]],src:q[1]}});
   score=0;hearts=3;lane=1;px=0;dist=0;v=10;t=0;objs=[];asked=0;right=0;wrong=[];nextQ=3.5;nextSpawn=14;activeGate=null;parts=[];
   $('start').hidden=$('end').hidden=true;$('q').classList.remove('on');st='run';hud();kick();beep(520,.1);
 }
