@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurenai — مشهد المحارب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Yuji+Boku&display=swap">
+<style>
+/* VOICE: short, firm, disciplined — the Kurenai voice.
+   IDEA: a film camera on a dolly: establish, push into the hilt, track the cutting edge, pull back.
+   PICTURE: the samurai before the blood moon, cut into background / body / sword layers, a steel chain coiled around him.
+   COLOUR and TYPE: #050203 night, crimson #dc1428 light with a near-white core; Aref Ruqaa headline, IBM Plex Sans Arabic body, Plex Mono labels.
+   LAYOUT: one full-screen stage; copy at the inline start on wide screens, under the warrior on narrow ones. */
+:root{color-scheme:dark;--bg:#050203;--ink:#f3eded;--muted:#b5a9ab;--subtle:#958a8c;--line:#2a2022;--line-strong:#76626a;--crimson:#dc1428;--accent:#ff4558;--focus:#ff7080;--glow:0 0 24px rgba(220,20,40,.45);--brush:"Aref Ruqaa","Noto Naskh Arabic",serif;--sans:"IBM Plex Sans Arabic",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--kanji:"Yuji Boku","Noto Serif JP",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);overflow-x:clip}
+button,a{font-family:inherit}:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.acc{color:var(--accent)}
+.eyebrow{font:500 13px/1.5 var(--mono);letter-spacing:.18em;color:var(--subtle)}
+
+/* top bar */
+.bar{position:fixed;inset-block-start:0;inset-inline:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,14px);pointer-events:none}
+.bar>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;font:500 14px/1 var(--mono);letter-spacing:.35em;color:var(--ink)}
+.brand b{font:400 26px/1 var(--kanji);color:var(--crimson);letter-spacing:0}
+.ctl{display:flex;align-items:center;gap:6px;padding:4px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(5,2,3,.62)}
+.ctl button{height:36px;padding-inline:14px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 14px/1 var(--sans);cursor:pointer;transition:background .18s,color .18s}
+.ctl button[aria-pressed=true]{background:var(--crimson);color:#fff;box-shadow:var(--glow)}
+.ctl .ico{width:36px;padding:0;display:grid;place-items:center;color:var(--ink)}
+.ctl .ico svg{width:18px;height:18px}
+html:not(.m-play) #replay{display:none}
+
+/* stage */
+.hero{position:relative;height:100vh;height:100svh;overflow:hidden;background:var(--bg)}
+.world{position:absolute;left:0;top:0;width:736px;height:1307px;transform-origin:0 0}
+.world>*,.body>*,.sword>*{position:absolute}
+.bg{left:0;top:0;width:736px;height:1307px;transform-origin:0 0}
+.bg img{position:absolute;top:0;width:736px;height:1307px}
+.bg-b{left:668px;transform:scaleX(-1);
+  -webkit-mask-image:linear-gradient(to right,transparent 62%,#000 76%,#000 90%,transparent),linear-gradient(to bottom,transparent 50%,#000 66%,#000 90%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent 62%,#000 76%,#000 90%,transparent),linear-gradient(to bottom,transparent 50%,#000 66%,#000 90%,transparent);mask-composite:intersect}
+.bg-a{left:0;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 92%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 92%,transparent);mask-composite:intersect}
+.body{left:0;top:0;width:736px;height:1307px}
+.layer{left:0;top:0;width:736px;height:1307px;overflow:visible;pointer-events:none}
+.chain-back{filter:brightness(.5)}
+.warrior{left:33px;top:84px;width:478px;height:1076px;-webkit-mask-image:linear-gradient(to bottom,#000 90%,transparent);mask-image:linear-gradient(to bottom,#000 90%,transparent)}
+.sword{left:0;top:0;width:736px;height:1307px;transform-origin:0 0}
+.blade{left:351px;top:814px;width:385px;height:402px;-webkit-mask-image:linear-gradient(to right,#000 97%,transparent);mask-image:linear-gradient(to right,#000 97%,transparent)}
+.sheen{left:351px;top:814px;width:385px;height:402px;overflow:hidden;opacity:0;mix-blend-mode:screen;
+  -webkit-mask-image:url(img/sword.webp);-webkit-mask-size:100% 100%;mask-image:url(img/sword.webp);mask-size:100% 100%}
+.band-wrap{position:absolute;left:37px;top:54px;width:0;height:0;transform:rotate(40deg)}
+.band{position:absolute;left:0;top:-80px;width:90px;height:160px;background:linear-gradient(90deg,transparent,rgba(220,20,40,.25) 30%,rgba(255,120,135,.85) 55%,rgba(220,20,40,.2) 75%,transparent)}
+.gsvg{mix-blend-mode:screen}
+.gsvg path{fill:none;stroke-linecap:round}
+.dash-c{stroke-dasharray:.06 3}.dash-m{stroke-dasharray:.1 3}.dash-g{stroke-dasharray:.15 3}.dash-s{stroke-dasharray:.05 3}.dash-i{stroke-dasharray:.07 3}
+.still,.dbg{display:none}
+html.paths .dbg{display:inline}
+.shade{inset:0;background:var(--bg);opacity:.5;pointer-events:none}
+.vig{inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 75% at 50% 50%,transparent 55%,rgba(5,2,3,.78) 100%)}
+.hero>.shade,.hero>.vig{position:absolute}
+
+/* copy */
+.copy{position:absolute;z-index:6;inset-inline-start:max(6vw,24px);inset-block-start:50%;translate:0 -50%;width:min(36vw,470px);text-shadow:0 2px 18px #050203,0 0 40px #050203}
+.copy>*{opacity:0}
+.copy h1{margin:10px 0 14px;font:700 clamp(40px,4.6vw,64px)/1.2 var(--brush);text-wrap:balance}
+.copy p{margin:0 0 26px;font-size:17px;color:var(--muted);max-width:34ch}
+.cta{display:inline-flex;align-items:center;gap:12px;height:56px;padding-inline:28px 22px;border-radius:999px;background:var(--crimson);color:#fff;text-decoration:none;font:600 17px/1 var(--sans);box-shadow:var(--glow);transition:background .18s}
+.cta:hover{background:#8b0d14}
+.cta svg{width:20px;height:20px}
+.hint{position:absolute;z-index:6;inset-block-end:22px;inset-inline:0;text-align:center;font-size:14px;color:var(--subtle);pointer-events:none;display:none}
+html.m-scroll .hint{display:block}
+.hint i{display:block;width:1px;height:34px;margin:8px auto 0;background:var(--crimson);animation:drop 1.6s ease-in-out infinite;transform-origin:top}
+@keyframes drop{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(0);transform-origin:bottom}}
+@media (max-width:1023px),(max-aspect-ratio:23/20){
+  .copy{inset-block-start:auto;inset-block-end:max(5vh,28px);inset-inline-end:max(6vw,20px);translate:0 0;width:auto;padding-top:60px;background:linear-gradient(to top,var(--bg) 40%,transparent)}
+  .copy h1{font-size:clamp(34px,8vw,48px);margin:6px 0 10px}
+  .copy p{display:none}
+  .cta{height:50px}
+}
+
+/* after the hero */
+.next{padding:clamp(72px,12vh,140px) max(6vw,20px);max-width:1240px;margin-inline:auto;display:grid;gap:12px}
+.next h2{margin:0;font:700 clamp(32px,4vw,52px)/1.2 var(--sans);text-wrap:balance}
+.next p{margin:0;max-width:52ch;color:var(--muted);font-size:17px}
+.foot{padding:28px max(6vw,20px);border-top:1px solid var(--line);color:var(--subtle);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+@media (prefers-reduced-motion:reduce){
+  .copy>*{opacity:1}.shade{opacity:.12}.still{display:inline}.hint{display:none!important}
+  .ctl{display:none}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><b aria-hidden="true">紅</b>KURENAI</div>
+  <div class="ctl" role="group" aria-label="طريقة تشغيل المشهد">
+    <button type="button" data-mode="scroll" aria-pressed="true">بالتمرير</button>
+    <button type="button" data-mode="play" aria-pressed="false">تلقائي</button>
+    <button type="button" class="ico" id="replay" aria-label="أعد المشهد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg></button>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="hero" aria-label="ساموراي بدرع أسود أمام قمر أحمر، يلتف حوله جنزير وسيفه يلمع بحدّ أحمر">
+  <div class="world" id="world">
+    <div class="bg" id="bg"><img class="bg-b" src="img/bg.jpg" alt="" width="736" height="1307"><img class="bg-a" src="img/bg.jpg" alt="" width="736" height="1307"></div>
+    <div class="body" id="body">
+      <svg class="layer chain-back" id="chainBack" viewBox="0 0 736 1307" aria-hidden="true"></svg>
+      <img class="warrior" src="img/warrior.webp" alt="" width="478" height="1076">
+      <div class="sword" id="sword">
+        <img class="blade" src="img/sword.webp" alt="" width="385" height="402">
+        <div class="sheen" id="sheen"><div class="band-wrap"><div class="band" id="band"></div></div></div>
+        <svg class="layer gsvg" viewBox="0 0 736 1307" aria-hidden="true">
+          <defs>
+            <filter id="fGlow" x="300" y="800" width="500" height="480" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <radialGradient id="rFlare"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#ff9aa5"/><stop offset=".55" stop-color="#dc1428" stop-opacity=".45"/><stop offset="1" stop-color="#dc1428" stop-opacity="0"/></radialGradient>
+          </defs>
+          <g class="still"><path class="p-edge" stroke="#dc1428" stroke-width="5" filter="url(#fGlow)" opacity=".75"/><path class="p-edge" stroke="#ffb3bc" stroke-width="1"/></g>
+          <g id="glint" opacity="0">
+            <path class="p-edge dash-g" id="gGlow" pathLength="1" stroke="#dc1428" stroke-width="8" filter="url(#fGlow)"/>
+            <path class="p-edge dash-m" id="gMid" pathLength="1" stroke="#ff4558" stroke-width="2.6"/>
+            <path class="p-edge dash-c" id="gCore" pathLength="1" stroke="#fff3f4" stroke-width="1.15"/>
+            <path class="p-spine dash-s" id="gSpine" pathLength="1" stroke="#ffd6db" stroke-width=".9" opacity=".45"/>
+            <g id="flareT"><g id="flare"><circle r="16" fill="url(#rFlare)"/><path d="M-26 0H26M0-8V8" stroke="#fff" stroke-width="1" opacity=".9"/></g></g>
+          </g>
+          <g id="idle" opacity="0">
+            <path class="p-edge dash-i" id="iGlow" pathLength="1" stroke="#dc1428" stroke-width="5" filter="url(#fGlow)" opacity=".65"/>
+            <path class="p-edge dash-i" id="iCore" pathLength="1" stroke="#ffe3e6" stroke-width=".8"/>
+          </g>
+          <g class="dbg"><path class="p-edge" stroke="#2ee6ff" stroke-width="1.2" stroke-dasharray="6 4"/><path class="p-spine" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/></g>
+        </svg>
+      </div>
+      <svg class="layer" id="chainFront" viewBox="0 0 736 1307" aria-hidden="true">
+        <defs>
+          <g id="lf"><rect x="-6.2" y="-3.3" width="12.4" height="6.6" rx="3.3" fill="none" stroke="#050203" stroke-width="3.6"/><rect x="-6.2" y="-3.3" width="12.4" height="6.6" rx="3.3" fill="none" stroke="#6f6468" stroke-width="2"/><path d="M-3.4 -3.3H3.4" stroke="#e2d8da" stroke-width=".8" stroke-linecap="round"/></g>
+          <g id="le"><rect x="-6.4" y="-1.5" width="12.8" height="3" rx="1.5" fill="#4d4346" stroke="#050203" stroke-width="1"/><path d="M-4.6 -.7H4.6" stroke="#c9bdc0" stroke-width=".7" stroke-linecap="round"/></g>
+          <rect id="lfr" x="-6.2" y="-3.3" width="12.4" height="6.6" rx="3.3" fill="none" stroke="#ff4558" stroke-width="1.6"/>
+          <rect id="ler" x="-6.4" y="-1.5" width="12.8" height="3" rx="1.5" fill="#ff4558"/>
+        </defs>
+        <path class="dbg" id="chainRoute" fill="none" stroke="#ffd400" stroke-width="1" stroke-dasharray="4 4"/>
+      </svg>
+    </div>
+  </div>
+  <div class="shade" id="shade"></div>
+  <div class="vig"></div>
+
+  <div class="copy" id="copy">
+    <div class="eyebrow">SAMURAI · الساموراي</div>
+    <h1>كل ضربة<br>تصنع <span class="acc">مصيرك.</span></h1>
+    <p>محارب لا ينتظر الإلهام. يقف قبل الفجر، ويعرف أن الانتصار يُصنع في الصمت.</p>
+    <div><a class="cta" href="#path">ابدأ الآن<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a></div>
+  </div>
+  <div class="hint" id="hint">مرّر للأسفل<i></i></div>
+</section>
+
+<section class="next" id="path">
+  <div class="eyebrow">KATANA · السيف</div>
+  <h2>حدّ واحد. هدف <span class="acc">واحد.</span></h2>
+  <p>السيف لا يتشتت. يُصقل بالتكرار حتى يقطع من أول ضربة.</p>
+</section>
+</main>
+<footer class="foot"><span>紅 KURENAI</span><span>الانضباط اليوم، حرية الغد.</span></footer>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const root=document.documentElement, hero=$('#hero'), world=$('#world'), bg=$('#bg'), body=$('#body'), sword=$('#sword');
+const shade=$('#shade'), copyEls=[...$('#copy').children], hint=$('#hint'), sheen=$('#sheen'), band=$('#band');
+const glint=$('#glint'), gG=$('#gGlow'), gM=$('#gMid'), gC=$('#gCore'), gS=$('#gSpine'), flareT=$('#flareT'), flare=$('#flare');
+const idleG=$('#idle'), iG=$('#iGlow'), iC=$('#iCore'), chainFront=$('#chainFront'), chainBack=$('#chainBack');
+if(location.hash==='#paths')root.classList.add('paths');
+
+/* ---- traced geometry, in image space (736 × 1307) ---- */
+const EDGE=[[402,921.8],[566.5,1089.2],[731,1197]];    // cutting edge: the convex, red-lit lower side
+const SPINE=[[398,887.1],[565.5,1054.3],[733,1174.5]];  // spine: the thin white line on the upper side
+const HILT={x:388,y:868};                               // tsuba, where the hands grip
+const REST={x:368,y:650};
+const qd=q=>`M${q[0][0]} ${q[0][1]}Q${q[1][0]} ${q[1][1]} ${q[2][0]} ${q[2][1]}`;
+$$('.p-edge').forEach(p=>p.setAttribute('d',qd(EDGE)));
+$$('.p-spine').forEach(p=>p.setAttribute('d',qd(SPINE)));
+function lut(q,n=260){const P=[];let L=0,pv;for(let i=0;i<=n;i++){const t=i/n,a=(1-t)**2,b=2*(1-t)*t,c=t*t,p={x:a*q[0][0]+b*q[1][0]+c*q[2][0],y:a*q[0][1]+b*q[1][1]+c*q[2][1]};if(pv)L+=Math.hypot(p.x-pv.x,p.y-pv.y);p.l=L;P.push(p);pv=p}P.forEach(p=>p.l/=L);return P}
+function at(P,u){u=Math.min(1,Math.max(0,u));let lo=0,hi=P.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(P[m].l<u)lo=m;else hi=m}const a=P[lo],b=P[hi],k=(u-a.l)/((b.l-a.l)||1);return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,ang:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI}}
+const EL=lut(EDGE);
+const SW=1.045, CAM_END=.86;                            // the camera stops short of the tip; the glint runs on to it                                          // the sword grows a little faster than the body (it is nearer the lens)
+const edgeWorld=(u,sw=SW)=>{const p=at(EL,u);return{x:HILT.x+sw*(p.x-HILT.x),y:HILT.y+sw*(p.y-HILT.y),ang:p.ang}};
+
+/* ---- chain: a helix around the torso, from the hand upward, split into front and back links ---- */
+const LINKS=[];
+{
+  const T=2.35,th0=1.1,th1=th0+T*Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t;
+  const hx=t=>{const th=lerp(th0,th1,t);return{x:lerp(292,276,t)+lerp(152,124,t)*Math.cos(th),y:lerp(806,548,t)+lerp(30,24,t)*Math.sin(th),th}};
+  const pts=[];let len=0,pv=null;
+  for(let i=0;i<=3000;i++){const p=hx(i/3000);if(pv)len+=Math.hypot(p.x-pv.x,p.y-pv.y);p.l=len;pts.push(p);pv=p}
+  $('#chainRoute').setAttribute('d','M'+pts.filter((_,i)=>i%10===0).map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L'));
+  const NS='http://www.w3.org/2000/svg';let j=0,k=0;
+  for(let L=0;L<=len;L+=8.4,k++){
+    while(j<pts.length-2&&pts[j+1].l<L)j++;
+    const a=pts[j],b=pts[Math.min(j+3,pts.length-1)],ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,s=Math.sin(a.th),front=s>-.05,face=k%2===0;
+    const g=document.createElementNS(NS,'g');g.setAttribute('transform',`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
+    const inner=document.createElementNS(NS,'g');
+    inner.innerHTML=`<use href="#${face?'lf':'le'}" opacity="${front?(.72+.28*Math.max(0,s)).toFixed(2):1}"/><use href="#${face?'lfr':'ler'}" opacity="0"/>`;
+    g.appendChild(inner);(front?chainFront:chainBack).appendChild(g);
+    LINKS.push({el:inner,rf:inner.lastChild,x:a.x,y:a.y,front,o:0});
+  }
+}
+function chainGlow(x,y,str){
+  for(const k of LINKS){if(!k.front)continue;let o=0;if(str>0){const d=Math.hypot(k.x-x,k.y-y);o=str*Math.max(0,1-d/175)**1.6}o=Math.round(o*40)/40;if(o!==k.o){k.o=o;k.rf.setAttribute('opacity',o)}}
+}
+
+/* ---- camera ---- */
+const cam={x:REST.x,y:REST.y,s:1,r:0};
+let vw=0,vh=0,s0=1,A0=.5,F0=REST,Z=2.2,BGD=.9;
+function layout(){
+  vw=hero.clientWidth;vh=hero.clientHeight;
+  const wide=vw>=1024&&vw/vh>1.15;
+  s0=wide?vh/1200:Math.min(vh/1250,vw/720);
+  A0=wide?.36:.5;
+  F0=wide?REST:{x:368,y:Math.min(760,650+Math.max(0,(vh-vw*1.2))*.25)};
+}
+const put=(el,v)=>{if(el._t!==v){el._t=v;el.style.transform=v}};
+function render(x=cam.x,y=cam.y,s=cam.s,r=cam.r){
+  const c=Math.min(1,Math.max(0,(s-1)/(Z-1))),ax=A0+(.5-A0)*c,S=s0*s,f=n=>n.toFixed(2);
+  const fx=x+(F0.x-REST.x)*(1-c),fy=y+(F0.y-REST.y)*(1-c);
+  put(world,`translate(${f(vw*ax)}px,${f(vh/2)}px) rotate(${r.toFixed(3)}deg) scale(${S.toFixed(4)}) translate(${f(-fx)}px,${f(-fy)}px)`);
+  if(BGD<1){const bx=REST.x+BGD*(x-REST.x),by=REST.y+BGD*(y-REST.y),k=(1+BGD*(s-1))/s;
+    put(bg,`translate(${f(x)}px,${f(y)}px) scale(${k.toFixed(4)}) translate(${f(-bx)}px,${f(-by)}px)`)}else put(bg,'none');
+  const sw=1+(SW-1)*c;put(sword,`translate(${HILT.x}px,${HILT.y}px) scale(${sw.toFixed(4)}) translate(${-HILT.x}px,${-HILT.y}px)`);
+}
+
+/* ---- glint, sheen, idle ---- */
+const trav={u:0},idleP={u:0},BAND_L=475;
+function setGlint(h,str){
+  gC.style.strokeDashoffset=.06-h;gM.style.strokeDashoffset=.1-h;gG.style.strokeDashoffset=.15-h;gS.style.strokeDashoffset=.05-(h-.05);
+  const p=at(EL,h);flareT.setAttribute('transform',`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${p.ang.toFixed(1)})`);
+  band.style.transform=`translateX(${((h-.09)*BAND_L-45).toFixed(1)}px) skewX(-20deg)`;
+  const w=edgeWorld(h);chainGlow(w.x,w.y,str);
+}
+/* every tick, the picture is derived from the tweened values, so play, scrub and seek all agree */
+let lastGo=0;
+function frame(){
+  if(!cur)return;
+  const t=cur.tl.time();
+  if(t>2.5&&t<5){const p=edgeWorld(trav.u*CAM_END);render(p.x,p.y,cam.s,-.18*p.ang)}else render();
+  const go=+glint.getAttribute('opacity')||0;
+  if(go>0)setGlint(Math.min(1,trav.u+.012),go);else if(lastGo>0)chainGlow(0,0,0);
+  lastGo=go;
+  if(cur.tl.progress()>=.999)startIdle(mode==='play'?1.4:1);else stopIdle();
+}
+gsap.ticker.add(frame);
+let idleOn=false,idleTl=null,idleCall=null;
+function idleRun(){
+  idleTl=gsap.timeline({onComplete:()=>{idleCall=gsap.delayedCall(gsap.utils.random(4,6),idleRun)}})
+    .set(idleG,{attr:{opacity:1}})
+    .fromTo(idleP,{u:0},{u:1,duration:.8,ease:'power2.inOut',onUpdate(){const h=idleP.u;iG.style.strokeDashoffset=iC.style.strokeDashoffset=.07-h;const p=at(EL,h);chainGlow(p.x,p.y,.5*Math.sin(Math.PI*h))}})
+    .set(idleG,{attr:{opacity:0}});
+}
+function startIdle(first){if(idleOn)return;idleOn=true;idleCall=gsap.delayedCall(first,idleRun)}
+function stopIdle(){if(!idleOn)return;idleOn=false;idleCall&&idleCall.kill();idleTl&&idleTl.kill();idleCall=idleTl=null;idleG.setAttribute('opacity',0);chainGlow(0,0,0)}
+
+/* ---- the master timeline ---- */
+gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ignoreMobileResize:true});
+let mode='scroll';try{mode=localStorage.getItem('kr-mode')==='play'?'play':'scroll'}catch(e){}
+let cur=null;
+function build(mobile){
+  Z=mobile?1.6:2.2;BGD=mobile?1:.9;layout();
+  Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0});render();
+  const E0=edgeWorld(0),E1=edgeWorld(CAM_END);
+  const breath=gsap.to(body,{scale:1.01,duration:3.4,ease:'sine.inOut',yoyo:true,repeat:-1,transformOrigin:'368px 1150px'});
+  const tl=gsap.timeline({paused:true});
+  /* 1 · establish (0–1s): still, dark; light comes up a little */
+  tl.fromTo(shade,{opacity:.55},{opacity:.12,duration:1.2,ease:'power1.out'},0);
+  gsap.set(LINKS.map(k=>k.el),{transformOrigin:'50% 50%'});gsap.set(flare,{transformOrigin:'50% 50%'});
+  /* chain wrap: link by link from the hand, spiralling up the torso */
+  tl.fromTo(LINKS.map(k=>k.el),{opacity:0,scale:.25},{opacity:1,scale:1,transformOrigin:'50% 50%',duration:.3,ease:'back.out(3)',stagger:{each:2.2/LINKS.length}},.25);
+  /* 2 · push-in toward the hilt (1–2.5s) */
+  tl.fromTo(cam,{x:REST.x,y:REST.y,s:1,r:0},{x:E0.x,y:E0.y,s:Z,r:-.18*E0.ang,duration:1.5,ease:'power3.inOut',immediateRender:false},1);
+  /* 3 · edge travel, hilt → tip (2.5–5s), with the glint and the sheen riding on it */
+  tl.fromTo(glint,{attr:{opacity:0}},{attr:{opacity:1},duration:.25,immediateRender:false},2.4);
+  tl.fromTo(sheen,{opacity:0},{opacity:.55,duration:.4,immediateRender:false},2.55);
+  tl.fromTo(flare,{scale:.3},{scale:1,transformOrigin:'50% 50%',duration:.4,ease:'back.out(2)',immediateRender:false},2.45);
+  tl.fromTo(trav,{u:0},{u:1,duration:2.5,ease:'power2.inOut',immediateRender:false},2.5);
+  /* 4 · pull-back to the full shot (5–6.5s) */
+  tl.fromTo(flare,{scale:1,opacity:1},{scale:2.6,opacity:0,transformOrigin:'50% 50%',duration:.6,ease:'power2.out',immediateRender:false},4.95);
+  tl.fromTo(sheen,{opacity:.55},{opacity:0,duration:.4,immediateRender:false},4.9);
+  tl.fromTo(glint,{attr:{opacity:1}},{attr:{opacity:0},duration:.5,immediateRender:false},5.05);
+  tl.fromTo(cam,{x:E1.x,y:E1.y,s:Z,r:-.18*E1.ang},{x:REST.x,y:REST.y,s:1,r:0,duration:1.5,ease:'expo.out',immediateRender:false},5);
+  tl.fromTo(copyEls,{opacity:0,y:18},{opacity:1,y:0,duration:.8,stagger:.08,ease:'power2.out',immediateRender:false},5.6);
+  gsap.from(world,{opacity:0,duration:1.4,ease:'power1.out'});
+  let st=null;
+  function setMode(m){
+    mode=m;try{localStorage.setItem('kr-mode',m)}catch(e){}
+    $$('.ctl [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+    root.classList.toggle('m-play',m==='play');root.classList.toggle('m-scroll',m==='scroll');
+    stopIdle();if(st){st.kill();st=null}
+    window.scrollTo(0,0);
+    if(m==='scroll'){
+      tl.pause(0);
+      st=ScrollTrigger.create({trigger:hero,start:'top top',end:()=>'+='+Math.round(innerHeight*2.4),pin:true,scrub:.7,animation:tl,invalidateOnRefresh:true,
+        onUpdate:s=>{hint.style.opacity=String(Math.max(0,1-s.progress*25))}});
+      ScrollTrigger.refresh();
+    }else{
+      hint.style.opacity='0';
+      const go=()=>tl.restart();
+      Promise.all($$('#world img').map(i=>i.decode?i.decode().catch(()=>{}):0)).then(go);
+    }
+  }
+  setMode(mode);
+  cur={tl,setMode,replay:()=>{stopIdle();tl.restart()}};
+  return ()=>{stopIdle();if(st)st.kill();tl.kill();breath.kill();cur=null;Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0})};
+}
+function still(){
+  Z=2.2;BGD=1;layout();Object.assign(cam,{x:REST.x,y:REST.y,s:1,r:0});render();
+  root.classList.remove('m-play','m-scroll');
+}
+const mm=gsap.matchMedia();
+mm.add({desk:'(min-width: 768px) and (prefers-reduced-motion: no-preference)',mob:'(max-width: 767.98px) and (prefers-reduced-motion: no-preference)',calm:'(prefers-reduced-motion: reduce)'},ctx=>{
+  const{mob,calm}=ctx.conditions;
+  if(calm){still();return}
+  return build(!!mob);
+});
+$$('.ctl [data-mode]').forEach(b=>b.addEventListener('click',()=>cur&&b.dataset.mode!==mode&&cur.setMode(b.dataset.mode)));
+$('#replay').addEventListener('click',()=>cur&&cur.replay());
+const ro=new ResizeObserver(()=>{layout();render()});ro.observe(hero);
+window.__kr={get tl(){return cur&&cur.tl},cam,links:LINKS.length};
+}
+</script>
+</body>
+</html>
