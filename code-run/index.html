@@ -68,6 +68,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .drop:focus-within{outline:3px solid #fff;outline-offset:2px}
 .up textarea{width:100%;border-radius:10px;border:0;padding:8px 10px;font:16px Cairo;resize:vertical;background:#fff;color:#1d2030}
 .mk{background:#ffffff1a}.mk:disabled{opacity:.5;cursor:wait}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;width:100%;max-width:440px}
+.tile{min-height:92px;border-radius:14px;border:2px solid #ffffff40;background:#ffffff12;color:#fff;font:700 14px Cairo;display:grid;align-content:center;gap:0;padding:6px;cursor:pointer;line-height:1.3}
+.tile b{font-size:28px;line-height:1.1}.tile small{font-size:12px;color:#cfc8de;font-weight:500}.tile em{font-style:normal;font-size:12px}
+.tile.ready{border-color:var(--acc);background:#ffd23f26}.tile.ready em{color:var(--acc)}
+.tile.done{border-color:var(--ok);background:#1fae6b2e}.tile.done em{color:#7ff0b8}
+.tile.lock{opacity:.45;cursor:default}.tile.gen em{animation:pulse 1.2s infinite}
+.tile.fail{border-color:var(--bad)}
+@keyframes pulse{50%{opacity:.4}}
+@media(prefers-reduced-motion:reduce){.tile.gen em{animation:none}}
 .stat{font-size:14px;color:#e6e1f0;min-height:1.4em}.stat.ok{color:#7ff0b8}.stat.bad{color:#ff9aa5}
 @media(max-width:600px){h1{font-size:26px}.ov h2{font-size:36px}.game{height:calc(100vh - 110px);min-height:480px;border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.q,.toast{transition:none}}
@@ -92,12 +101,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="chips" id="topics"></div>
       <div class="up" id="up" hidden>
         <label class="drop" id="drop" for="file">
-          <b>📄 أو ارفع ملفك وتصير اللعبة عنه</b>
+          <b>📄 أو ارفع ملفك وأقسّمه لك مراحل</b>
           <span id="fname">PDF · Word · صورة · نص — اضغط أو اسحب الملف هنا</span>
           <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv,.json,.py,.js,.html,.java,.c,.cpp,image/*">
         </label>
         <textarea id="paste" rows="2" placeholder="أو الصق النص هنا…"></textarea>
-        <button class="chip mk" id="make">سوّ أسئلة من ملفي ✨</button>
+        <button class="chip mk" id="make">قسّم ملفي لمراحل ✨</button>
         <div class="stat" id="stat" role="status"></div>
       </div>
       <button class="go" id="go">ابدأ الجري ←</button>
@@ -109,6 +118,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <button class="go" id="resume">كمّل</button>
     </div>
 
+    <div class="ov" id="map" hidden>
+      <h2>مراحل <b>ملفك</b></h2>
+      <p id="mapInfo"></p>
+      <div class="tiles" id="tiles"></div>
+      <button class="chip" id="mapBack">رجوع</button>
+    </div>
+
     <div class="ov" id="end" hidden>
       <h2 id="endT">انتهت الجولة</h2>
       <div class="stats">
@@ -117,7 +133,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
         <div><b id="eB">0</b><small>أفضل نتيجة</small></div>
       </div>
       <div class="review" id="review"></div>
+      <button class="go" id="nextStage" hidden></button>
       <button class="go" id="again">العب مرة ثانية</button>
+      <button class="chip" id="mapBtn" hidden>🗺️ خريطة المراحل</button>
       <button class="chip" id="menu">غيّر الموضوع</button>
     </div>
   </div>
@@ -195,7 +213,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;
 const isAr=s=>/[\u0600-\u06FF]/.test(s);
 
 $('topics').innerHTML=TOPICS.map(([k,n])=>`<button class="chip" data-k="${k}" aria-pressed="${k===topic}">${n}</button>`).join('');
-$('topics').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;topic=b.dataset.k;for(const c of $('topics').children)c.setAttribute('aria-pressed',c===b)};
+$('topics').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.k==='book')return openMap();topic=b.dataset.k;for(const c of $('topics').children)c.setAttribute('aria-pressed',c===b)};
 
 let raf=0,finT=0;
 function kick(){if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}}
@@ -217,11 +235,10 @@ function sc(z){return H*.52/z*0.9}                  // pixels per world unit at 
 
 function start(){
   clearTimeout(finT);
-  let pool=topic==='file'?fileQs:QS.filter(q=>topic==='all'?q[0]!=='hooke':q[0]===topic);
-  if(topic==='file'){const un=pool.filter(q=>!fileSeen.has(q[1])),sn=pool.filter(q=>fileSeen.has(q[1]));pool=shuffle(un).concat(shuffle(sn))}else pool=shuffle(pool.slice());
-  queue=pool.slice(0,topic==='file'?15:topic==='hooke'?pool.length:ROUND).map(q=>{const idx=shuffle([0,1,2]);return{t:q[1],c:q[2],o:idx.map(i=>q[3][i]),a:idx.indexOf(q[4]),e:q[5],right:q[3][q[4]],src:q[1]}});
+  let pool=shuffle((topic==='stage'?book.stages[cur].qs:QS.filter(q=>topic==='all'?q[0]!=='hooke':q[0]===topic)).slice());
+  queue=pool.slice(0,topic==='stage'||topic==='hooke'?pool.length:ROUND).map(q=>{const idx=shuffle([0,1,2]);return{t:q[1],c:q[2],o:idx.map(i=>q[3][i]),a:idx.indexOf(q[4]),e:q[5],right:q[3][q[4]],src:q[1]}});
   score=0;hearts=3;lane=1;px=0;dist=0;v=10;t=0;objs=[];asked=0;right=0;wrong=[];nextQ=3.5;nextSpawn=14;activeGate=null;parts=[];
-  $('start').hidden=$('end').hidden=true;$('q').classList.remove('on');st='run';hud();kick();beep(520,.1);
+  $('start').hidden=$('end').hidden=$('map').hidden=true;$('q').classList.remove('on');st='run';hud();kick();beep(520,.1);
 }
 function hud(){$('score').textContent=score;$('qn').textContent=`${asked}/${queue.length}`}
 function toast(html,cls){const el=$('toast');el.innerHTML=html;el.className='toast on '+cls;clearTimeout(toast.t);toast.t=setTimeout(()=>el.className='toast',2400)}
@@ -270,7 +287,7 @@ function loop(now){
   if(st==='run')raf=requestAnimationFrame(loop);
 }
 function resolve(g){
-  const q=g.q,ok=lane===q.a;asked++;if(topic==='file')fileSeen.add(q.src);
+  const q=g.q,ok=lane===q.a;asked++;
   if(ok){right++;score+=50;okFx=1;beep(660,.08,'triangle');setTimeout(()=>beep(990,.12,'triangle'),90);burst(W/2,H*.6,'#1fae6b',24);const en=!isAr(q.t);toast(`<bdi>${en?'Correct! +50':'صح! ‎+50'}</bdi><span dir="auto">${esc(q.e)}</span>`,'ok')}
   else{hitFx=1;beep(160,.3,'sawtooth',.07);wrong.push(q);const en=!isAr(q.t);toast(`<bdi dir="auto">${en?'Wrong! Answer: ':'خطأ! الجواب: '}<span class="mono" style="display:inline;color:inherit">${esc(q.right)}</span></bdi><span dir="auto">${esc(q.e)}</span>`,'bad')}
   $('q').classList.remove('on');activeGate=null;nextQ=2.2;hud();
@@ -282,7 +299,8 @@ function finish(){
   $('endT').innerHTML=right===queue.length?'ممتاز! <b>كلها صح</b>':'خلّصت <b>الجولة</b>';
   $('eS').textContent=score;$('eC').textContent=`${right}/${asked}`;$('eB').textContent=best;
   $('review').innerHTML=wrong.length?'<strong>راجع هذي:</strong>'+wrong.map(q=>`<div dir="${isAr(q.t)?'rtl':'ltr'}">${esc(q.t)}${q.c?` <code>${esc(q.c.split('\n').slice(-1)[0])}</code>`:''}<br>${isAr(q.t)?'الجواب:':'Answer:'} <i class="mono">${esc(q.right)}</i> — ${esc(q.e)}</div>`).join(''):'';
-  if(topic==='file'&&fileQs.length){const left=fileQs.filter(q=>!fileSeen.has(q[1])).length;$('review').insertAdjacentHTML('afterbegin',`<p>${left?`باقي <b>${left}</b> سؤال من ملفك ما جاك — العب مرة ثانية وتطلع لك`:'خلّصت كل أسئلة ملفك 🎉'}</p>`)}
+  const inStage=topic==='stage';$('mapBtn').hidden=!inStage;$('nextStage').hidden=true;
+  if(inStage)stageDone(cur);
   $('end').hidden=false;draw();
 }
 function burst(x,y,c,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*360,vy:-Math.random()*320-60,l:.5+Math.random()*.4,c})}
@@ -427,9 +445,11 @@ G.addEventListener('pointerup',e=>{if(sx0===null)return;if(!swiped){const r=G.ge
 function togglePause(){if(st==='run'){st='pause';$('pausedOv').hidden=false}else if(st==='pause'){st='run';$('pausedOv').hidden=true;kick()}}
 $('pause').onclick=togglePause;$('resume').onclick=togglePause;
 $('go').onclick=start;$('again').onclick=start;
-$('menu').onclick=()=>{st='menu';$('end').hidden=true;$('start').hidden=false};
-/* ---------- questions from the player's own file ---------- */
-let fileQs=[],fileSeen=new Set(),upFile=null,sampler=null;
+$('menu').onclick=toMenu;
+function toMenu(){st='menu';$('end').hidden=$('map').hidden=true;$('start').hidden=false;const p=$('topics').querySelector('[aria-pressed=true]');topic=p?p.dataset.k:'hooke'}
+/* ---------- the player's own file, played as stages of 10 pages ---------- */
+const PPS=10,PSEUDO=2500,CHUNK=5000,PAR=3,MAXPAGES=400,BKEY='coderun-book';
+let book=null,cur=-1,upFile=null,sampler=null,chain=Promise.resolve();
 const stat=(m,c='')=>{$('stat').textContent=m;$('stat').className='stat '+c};
 if(window.claude&&claude.use)claude.use('sample').then(s=>{if(s){sampler=s;$('up').hidden=false}}).catch(()=>{});
 function pickFile(f){if(!f)return;upFile=f;$('fname').textContent=f.name;stat('')}
@@ -439,33 +459,38 @@ dr.addEventListener('dragover',e=>{e.preventDefault();dr.classList.add('over')})
 dr.addEventListener('dragleave',()=>dr.classList.remove('over'));
 dr.addEventListener('drop',e=>{e.preventDefault();dr.classList.remove('over');pickFile(e.dataTransfer.files[0])});
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)})}
-async function pdfText(f){
+async function pdfPages(f){
   if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')}
-  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
-  for(let i=1;i<=Math.min(doc.numPages,120)&&out.length<MAXTXT;i++){stat(`أقرأ صفحة ${i} من ${doc.numPages}…`);const c=await (await doc.getPage(i)).getTextContent();out+=c.items.map(it=>it.str).join(' ')+'\n'}
+  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[],n=Math.min(doc.numPages,MAXPAGES);
+  for(let i=1;i<=n;i++){stat(`أقرأ صفحة ${i} من ${doc.numPages}…`);const c=await (await doc.getPage(i)).getTextContent();out.push(c.items.map(it=>it.str).join(' '))}
   return out;
 }
 async function docxText(f){
   if(!window.mammoth)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
   return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
 }
-const CHUNK=5000,MAXTXT=80000,PAR=3;
-function qPrompt(part,max,img){return `You are a teacher turning a lesson into multiple-choice questions for an educational game.
-Read ${img?'the content in the attached image':'this part of the lesson'} and cover every piece of information that could appear on a test. Leave nothing out:
-- Every definition and term: put the definition in the question and make the options term names, e.g. "Which term means: …?". The reverse is fine when the definition is short.
-- Every concept, main idea, property, function, cause and effect.
-- Every table: turn each row or comparison into a question, e.g. "According to the table, which … ?".
-- Classifications, types, examples, characteristics, differences, and the order of steps.
-Skip: ANY equations, formulas, calculations, math problems or questions whose answer is a number; essay questions and open exercises, introductions and general talk, opinions, and anything that does not work as multiple choice.
-One question per fact, no repeats, up to ${max} questions (fewer if the content is short).
-Language: write EVERYTHING in English — questions, all options and explanations — even when the content is in Arabic or another language (translate it, using the standard English terms).
-Format:
-- Long text goes in the question; exactly 3 options, very short (one or two words, under 22 characters) because they are printed on a small sign.
-- Exactly one correct option; the wrong options come from the same lesson and are plausible.
-- "code": always "".
-- "explain": one short sentence explaining the answer.
-Return JSON only, nothing before or after:
-[{"q":"...","code":"","options":["...","...","..."],"answer":0,"explain":"..."}]${part?'\n\nContent:\n"""\n'+part+'\n"""':''}`}
+// text without real pages (Word, text, pasted): cut into pages of about PSEUDO characters on paragraph breaks
+function pseudoPages(text){
+  const out=[];let cur='';
+  for(const para of text.split(/\n+/)){if(cur.length+para.length>PSEUDO&&cur){out.push(cur);cur=''}cur+=para+'\n';while(cur.length>PSEUDO*1.6){out.push(cur.slice(0,PSEUDO));cur=cur.slice(PSEUDO)}}
+  if(cur.trim())out.push(cur);return out.slice(0,MAXPAGES);
+}
+function qPrompt(part,max,img){return `أنت معلّم تحوّل درساً إلى أسئلة اختيار من متعدد للعبة تعليمية.
+اقرأ ${img?'المحتوى في الصورة المرفقة':'هذا الجزء من الدرس'} وغطِّ كل معلومة فيه يمكن أن تأتي في الاختبار، لا تترك شيئاً:
+- كل تعريف ومصطلح: ضع التعريف في نص السؤال والخيارات أسماء مصطلحات، مثل: "ما المصطلح الذي يعني: …؟". ويمكن العكس إذا كان التعريف قصيراً.
+- كل مفهوم وفكرة رئيسية وخاصية ووظيفة وسبب ونتيجة.
+- كل جدول: حوّل كل صف أو مقارنة فيه إلى سؤال، مثل: "حسب الجدول، أي … ؟".
+- التصنيفات والأنواع والأمثلة والخصائص والفروق وترتيب الخطوات.
+تجاهل تماماً: المعادلات والقوانين الرياضية والحسابات والمسائل وأي سؤال جوابه رقم، والأسئلة المقالية والتمارين المفتوحة، والمقدمات والكلام العام، والآراء.
+سؤال واحد لكل معلومة بدون تكرار، حتى ${max} سؤال (أقل إذا كان المحتوى قليلاً).
+اللغة: اكتب كل شيء بالعربية الفصحى البسيطة (السؤال والخيارات والشرح) حتى لو كان المحتوى بالإنجليزية. إذا كان للمصطلح اسم علمي إنجليزي في المحتوى، ضعه بين قوسين في السؤال أو الشرح.
+الشكل:
+- الكلام الطويل يكون في السؤال، والخيارات 3 فقط وقصيرة جداً (كلمة أو كلمتين، أقل من 22 حرف) لأنها تُكتب على لوحة صغيرة.
+- خيار واحد صحيح، والخيارات الخاطئة من نفس الدرس ومعقولة.
+- "code": دائماً "".
+- "explain": جملة قصيرة توضّح الجواب.
+أرجع JSON فقط بدون أي كلام قبله أو بعده:
+[{"q":"...","code":"","options":["...","...","..."],"answer":0,"explain":"..."}]${part?'\n\nالمحتوى:\n"""\n'+part+'\n"""':''}`}
 function chunks(text){
   const out=[];let cur='';
   for(const para of text.split(/\n{1,}/)){
@@ -476,71 +501,106 @@ function chunks(text){
 }
 const normQ=s=>String(s).replace(/[\sً-ْ«»"'؟?.,:،]/g,'').toLowerCase();
 const NUMERIC=/^[\s\d.,%+\-−×x*/÷=^()°]+$/;
-function addQs(arr){
-  const seen=new Set(fileQs.map(q=>normQ(q[1])));let n=0;
+function addQs(stg,arr,seen){
   for(const o of arr){
     if(!(o&&typeof o.q==='string'&&Array.isArray(o.options)&&o.options.length===3&&[0,1,2].includes(+o.answer)))continue;
     if(o.options.filter(x=>NUMERIC.test(String(x))).length>=2||/[=÷×^]|\d\s*[+\-*/]\s*\d/.test(String(o.q)))continue;  // drop maths / number questions
-    o.code='';const k=normQ(o.q);if(!k||seen.has(k))continue;seen.add(k);n++;
-    fileQs.push(['file',String(o.q).slice(0,300),String(o.code||'').slice(0,240),o.options.map(x=>String(x).slice(0,40)),+o.answer,String(o.explain||'').slice(0,200)]);
+    const k=normQ(o.q);if(!k||seen.has(k))continue;seen.add(k);
+    stg.qs.push(['stage',String(o.q).slice(0,300),'',o.options.map(x=>String(x).slice(0,40)),+o.answer,String(o.explain||'').slice(0,200)]);
   }
-  if(fileQs.length){
-    let fc=$('topics').querySelector('[data-k=file]');
-    if(!fc){fc=document.createElement('button');fc.className='chip';fc.dataset.k='file';$('topics').prepend(fc)}
-    fc.textContent='📄 ملفي ('+fileQs.length+')';if(topic!=='file')fc.click();$('go').disabled=false;
-  }
-  return n;
 }
-async function ask(prompt,images){
-  // one request, with its own 2.5 min limit, cancelled too when the whole job is cancelled
-  const c=new AbortController(),stop=()=>c.abort(),tm=setTimeout(stop,150000);ctrl.signal.addEventListener('abort',stop);
+async function ask(prompt,images,signal){
+  // one request with its own 2.5 min limit, also cancelled when the whole file is replaced
+  const c=new AbortController(),stop=()=>c.abort(),tm=setTimeout(stop,150000);signal.addEventListener('abort',stop);
   try{const r=await sampler(prompt,{images,modelTier:'quick',signal:c.signal,cache:false});return parseQs(r&&r.text||'')}
-  finally{clearTimeout(tm);ctrl.signal.removeEventListener('abort',stop)}
+  finally{clearTimeout(tm);signal.removeEventListener('abort',stop)}
 }
-async function makeQs(){
+const firstOpen=()=>{const i=book.stages.findIndex(s=>!s.done);return i<0?book.stages.length:i};
+const locked=i=>i>firstOpen();
+function want(i){  // queue a stage for generation (one stage at a time)
+  const s=book&&book.stages[i];if(!s||!['new','fail'].includes(s.st))return;
+  s.st='queued';const bk=book;renderMap();chain=chain.then(()=>bk===book&&genStage(i)).catch(()=>{});
+}
+async function genStage(i){
+  const bk=book,s=bk.stages[i],sig=bk.ctrl.signal;
+  if(s.img&&!bk.img){s.st='fail';renderMap();return}  // the picture is not kept after a reload: upload it again
+  s.st='gen';s.qs=[];renderMap();
+  const seen=new Set();bk.stages.forEach((o,j)=>j!==i&&o.qs.forEach(q=>seen.add(normQ(q[1]))));
+  const jobs=s.img?[{p:qPrompt('',25,true),img:[bk.img]}]:chunks(s.text).map(c=>({p:qPrompt(c,15,false)}));
+  let next=0,fails=0;
+  const worker=async()=>{while(next<jobs.length&&!sig.aborted){const j=jobs[next++];
+    try{addQs(s,await ask(j.p,j.img,sig),seen)}catch(e){if(sig.aborted)return;fails++;if(e&&e.code==='rate_limited')await new Promise(r=>setTimeout(r,8000))}
+    s.part=next;renderMap()}};
+  await Promise.all(Array.from({length:Math.min(PAR,jobs.length)},worker));
+  if(sig.aborted||bk!==book)return;
+  s.st=s.qs.length?'ready':'fail';s.fails=fails;save();renderMap();
+  if(s.st==='ready'&&i+1<bk.stages.length&&i+1<=firstOpen()+1)want(i+1);  // keep one stage ready ahead
+}
+function stageDone(i){
+  const s=book.stages[i];s.done=true;s.best=Math.max(s.best||0,right);s.tot=queue.length;save();
+  const n=i+1;
+  if(n<book.stages.length){want(n);want(n+1);const b=$('nextStage');b.hidden=false;b.textContent=`المرحلة ${n+1} ←`}
+  else $('review').insertAdjacentHTML('afterbegin','<p>🎉 خلّصت كل مراحل ملفك!</p>');
+}
+$('nextStage').onclick=()=>{const n=cur+1,s=book.stages[n];if(s&&s.st==='ready')startStage(n);else openMap()};
+$('mapBtn').onclick=openMap;$('mapBack').onclick=toMenu;
+function startStage(i){cur=i;topic='stage';start()}
+function openMap(){if(!book)return;st='menu';$('start').hidden=$('end').hidden=true;$('map').hidden=false;renderMap()}
+function renderMap(){
+  if(!book||$('map').hidden)return;
+  const S=book.stages,doneN=S.filter(s=>s.done).length;
+  $('mapInfo').innerHTML=`<bdi>${esc(book.name)}</bdi><br>${book.pages} صفحة · ${S.length} مراحل · خلّصت ${doneN}`;
+  $('tiles').innerHTML=S.map((s,i)=>{
+    const lk=locked(i),cls=lk?'lock':s.done?'done':s.st==='ready'?'ready':['gen','queued'].includes(s.st)?'gen':s.st==='fail'?'fail':'';
+    const em=lk?'🔒':s.st==='gen'?`يجهز… ${s.qs.length} سؤال`:s.st==='queued'?'بالانتظار…':s.st==='fail'?'تعذّر · اضغط للإعادة':s.st==='new'?'اضغط لتجهيزها':s.done?`⭐ ${s.best}/${s.tot}`:`${s.qs.length} سؤال · العب`;
+    return `<button class="tile ${cls}" data-i="${i}" ${lk?'aria-disabled="true"':''}><b>${i+1}</b><small>${s.img?'الصورة':`صفحات ${s.from}–${s.to}`}</small><em>${esc(em)}</em></button>`}).join('');
+}
+$('tiles').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;const i=+t.dataset.i,s=book.stages[i];
+  if(locked(i))return;if(s.st==='ready')startStage(i);else if(s.st==='new'||s.st==='fail')want(i)};
+function save(){
+  if(!book)return;const data={name:book.name,pages:book.pages,stages:book.stages.map(s=>({from:s.from,to:s.to,text:s.text,img:s.img,qs:s.qs,done:s.done,best:s.best,tot:s.tot,st:s.st==='empty'?'empty':s.qs.length?'ready':'new'}))};
+  try{localStorage.setItem(BKEY,JSON.stringify(data))}catch(e){try{data.stages.forEach(s=>{if(s.done)s.text=''});localStorage.setItem(BKEY,JSON.stringify(data))}catch(e2){}}
+}
+function bookChip(){
+  let c=$('topics').querySelector('[data-k=book]');
+  if(!c){c=document.createElement('button');c.className='chip';c.dataset.k='book';$('topics').prepend(c)}
+  c.textContent='📄 مراحل ملفي';
+}
+function newBook(name,pages,img){
+  if(book&&book.ctrl)book.ctrl.abort();
+  const stages=[];
+  if(img)stages.push({from:1,to:1,text:'',img:true,qs:[],st:'new',done:false});
+  else for(let i=0;i<pages.length;i+=PPS){const txt=pages.slice(i,i+PPS).join('\n').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
+    stages.push({from:i+1,to:Math.min(i+PPS,pages.length),text:txt,qs:[],st:txt.trim().length<40?'empty':'new',done:txt.trim().length<40,best:0,tot:0})}
+  book={name,pages:img?1:pages.length,stages,img,ctrl:new AbortController()};
+  save();bookChip();
+}
+try{const d=JSON.parse(localStorage.getItem(BKEY)||'null');if(d&&d.stages&&d.stages.length){book={...d,ctrl:new AbortController()};book.stages.forEach(s=>{s.qs=s.qs||[];if(s.st!=='ready'&&s.st!=='empty')s.st=s.qs.length?'ready':'new'});bookChip()}}catch(e){}
+async function makeBook(){
   if(!sampler)return;
   const pasted=$('paste').value.trim();
   if(!upFile&&!pasted)return stat('اختر ملف أو الصق نص أول','bad');
-  ctrl=new AbortController();
-  fileQs=[];fileSeen.clear();const old=$('topics').querySelector('[data-k=file]');if(old){old.remove();if(topic==='file')$('topics').children[0].click()}
-  $('go').disabled=true;$('make').textContent='إلغاء ✕';
-  let fails=0,lastErr=null;
+  $('make').disabled=true;
   try{
-    let text=pasted,images=[];
+    let pages=[],img=null,name=upFile?upFile.name:'النص الملصوق';
     if(upFile){
-      const n=upFile.name.toLowerCase();
-      stat('أقرأ الملف…');
+      const n=upFile.name.toLowerCase();stat('أقرأ الملف…');
       if(upFile.type.startsWith('image/')){
         const lim=await sampler.limits().catch(()=>({}));
         if(!lim.images)throw new Error('الصور غير مدعومة هنا، جرّب PDF أو نص');
-        stat('أصغّر الصورة…');images=[await shrink(upFile)];
+        stat('أصغّر الصورة…');img=await shrink(upFile);
       }
-      else if(n.endsWith('.pdf'))text=await pdfText(upFile)+'\n'+text;
-      else if(n.endsWith('.docx'))text=await docxText(upFile)+'\n'+text;
-      else text=await upFile.text()+'\n'+text;
+      else if(n.endsWith('.pdf'))pages=await pdfPages(upFile);
+      else if(n.endsWith('.docx'))pages=pseudoPages(await docxText(upFile));
+      else pages=pseudoPages(await upFile.text());
     }
-    text=text.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
-    const cut=text.length>MAXTXT;text=text.slice(0,MAXTXT);
-    if(!images.length&&text.trim().length<40)throw new Error('ما لقيت نص كافي في الملف (لو PDF مصوّر ارفعه كصورة)');
-    const jobs=images.length?[{p:qPrompt('',25,true),img:images}]:chunks(text).map(c=>({p:qPrompt(c,15,false)}));
-    let done=0,secs=0;const T=jobs.length;
-    const show=()=>stat(done===T?'':`أطلع الأسئلة من ${T>1?`الجزء ${Math.min(done+1,T)} من ${T}`:'ملفك'} · ${fileQs.length} سؤال جاهز · ${secs} ث${fileQs.length?' — تقدر تبدأ تلعب':''}`);
-    const tick=setInterval(()=>{secs++;show()},1000);show();
-    let next=0;
-    const worker=async()=>{while(next<T&&!ctrl.signal.aborted){const j=jobs[next++];
-      try{addQs(await ask(j.p,j.img))}catch(e){if(ctrl.signal.aborted)return;fails++;lastErr=e;if(e&&e.code==='rate_limited')await new Promise(r=>setTimeout(r,8000))}
-      done++;show()}};
-    try{await Promise.all(Array.from({length:Math.min(PAR,T)},worker))}finally{clearInterval(tick)}
-    if(ctrl.signal.aborted)throw ctrl.signal.reason||new Error('abort');
-    if(fileQs.length<3)throw lastErr||new Error('ما قدرت أطلع أسئلة كافية من هذا الملف، جرّب ملف ثاني');
-    stat(`جاهز! ${fileQs.length} سؤال من ${T>1?T+' أجزاء من ':''}ملفك${fails?` (تعذّر ${fails} جزء)`:''}${cut?' · الملف طويل فأخذت أول '+MAXTXT/1000+' ألف حرف':''}`,'ok');
-  }catch(e){
-    if(ctrl.signal.aborted){stat(fileQs.length?`تم الإيقاف · عندك ${fileQs.length} سؤال جاهز`:'تم الإلغاء',fileQs.length?'ok':'bad');return}
-    stat(e&&e.code==='rate_limited'?'طلبات كثيرة، انتظر دقيقة وجرّب':e&&e.code==='not_granted'?'ما تم السماح بالطلب':(e&&e.message&&/[؀-ۿ]/.test(e.message)?e.message:'صار خطأ، جرّب مرة ثانية'),'bad');
-  }
-  finally{ctrl=null;$('go').disabled=false;$('make').textContent='سوّ أسئلة من ملفي ✨'}
+    if(pasted)pages=pages.concat(pseudoPages(pasted));
+    if(!img&&pages.join('').trim().length<40)throw new Error('ما لقيت نص كافي في الملف (لو PDF مصوّر ارفع الصفحة كصورة)');
+    newBook(name,pages,img);stat('');
+    openMap();want(book.stages.findIndex(s=>!s.done));
+  }catch(e){stat(e&&e.message&&/[؀-ۿ]/.test(e.message)?e.message:'صار خطأ في قراءة الملف، جرّب مرة ثانية','bad')}
+  finally{$('make').disabled=false}
 }
-let ctrl=null;
 function parseQs(t){
   const a=t.indexOf('['),b=t.lastIndexOf(']');
   try{if(a>=0&&b>a)return JSON.parse(t.slice(a,b+1))}catch(e){}
@@ -555,7 +615,7 @@ async function shrink(f){
     return await new Promise(ok=>cv.toBlob(b=>ok(b||f),'image/jpeg',.85));
   }catch(e){throw new Error('ما قدرت أفتح الصورة، جرّب JPG أو PNG')}
 }
-$('make').onclick=()=>ctrl?ctrl.abort():makeQs();
+$('make').onclick=makeBook;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='run')togglePause()});
 new MutationObserver(themeChanged).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 document.fonts&&document.fonts.ready.then(()=>{if(st!=='run')draw()});
