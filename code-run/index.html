@@ -463,7 +463,16 @@ async function pdfPages(f){
   if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')}
   const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[],n=Math.min(doc.numPages,MAXPAGES);
   for(let i=1;i<=n;i++){stat(`أقرأ صفحة ${i} من ${doc.numPages}…`);const c=await (await doc.getPage(i)).getTextContent();out.push(c.items.map(it=>it.str).join(' '))}
-  return out;
+  return {pages:out,doc};
+}
+// Some Arabic fonts (common in Word→PDF) extract as scrambled letters (ا١تسلم for المسلم): such pages are read as pictures
+const SCRAMBLED=/[\u0660-\u0669\u0654-\u065C]\u062A|\u063F|[\u0621-\u064A]\u0640(?=[\s.,،]|$)/g;
+const scrambled=pages=>pages.filter(t=>(t.match(SCRAMBLED)||[]).length>=3).length>pages.length*.3;
+async function pageImage(doc,n){
+  const pg=await doc.getPage(n),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:1100/Math.max(v0.width,v0.height)});
+  const c=document.createElement('canvas');c.width=v.width|0;c.height=v.height|0;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:g,viewport:v}).promise;
+  return await new Promise(ok=>c.toBlob(b=>ok(b),'image/jpeg',.82));
 }
 async function docxText(f){
   if(!window.mammoth)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
@@ -476,7 +485,7 @@ function pseudoPages(text){
   if(cur.trim())out.push(cur);return out.slice(0,MAXPAGES);
 }
 function qPrompt(part,max,img){return `أنت معلّم تحوّل درساً إلى أسئلة اختيار من متعدد للعبة تعليمية.
-اقرأ ${img?'المحتوى في الصورة المرفقة':'هذا الجزء من الدرس'} وغطِّ كل معلومة فيه يمكن أن تأتي في الاختبار، لا تترك شيئاً:
+اقرأ ${img?'صفحات الدرس المرفقة كصور (بالترتيب، وتجاهل رأس الصفحة وأرقامها)':'هذا الجزء من الدرس'} وغطِّ كل معلومة فيه يمكن أن تأتي في الاختبار، لا تترك شيئاً:
 - كل تعريف ومصطلح: ضع التعريف في نص السؤال والخيارات أسماء مصطلحات، مثل: "ما المصطلح الذي يعني: …؟". ويمكن العكس إذا كان التعريف قصيراً.
 - كل مفهوم وفكرة رئيسية وخاصية ووظيفة وسبب ونتيجة.
 - كل جدول: حوّل كل صف أو مقارنة فيه إلى سؤال، مثل: "حسب الجدول، أي … ؟".
@@ -523,13 +532,16 @@ function want(i){  // queue a stage for generation (one stage at a time)
 }
 async function genStage(i){
   const bk=book,s=bk.stages[i],sig=bk.ctrl.signal;
-  if(s.img&&!bk.img){s.st='fail';renderMap();return}  // the picture is not kept after a reload: upload it again
-  s.st='gen';s.qs=[];renderMap();
+  if((s.img&&!bk.img)||(bk.visual&&!bk.doc)){s.st='fail';s.reup=true;renderMap();return}  // pictures are not kept after a reload: upload the file again
+  s.st='gen';s.qs=[];s.reup=false;renderMap();
   const seen=new Set();bk.stages.forEach((o,j)=>j!==i&&o.qs.forEach(q=>seen.add(normQ(q[1]))));
-  const jobs=s.img?[{p:qPrompt('',25,true),img:[bk.img]}]:chunks(s.text).map(c=>({p:qPrompt(c,15,false)}));
+  let jobs;
+  if(s.img)jobs=[{p:qPrompt('',25,true),img:[bk.img]}];
+  else if(bk.visual){const B=Math.max(1,Math.min(bk.maxImg,4));jobs=[];for(let a=s.from;a<=s.to;a+=B){const ns=[];for(let k=a;k<=Math.min(a+B-1,s.to);k++)ns.push(k);jobs.push({p:qPrompt('',8*ns.length,true),pages:ns})}}
+  else jobs=chunks(s.text).map(c=>({p:qPrompt(c,15,false)}));
   let next=0,fails=0;
   const worker=async()=>{while(next<jobs.length&&!sig.aborted){const j=jobs[next++];
-    try{addQs(s,await ask(j.p,j.img,sig),seen)}catch(e){if(sig.aborted)return;fails++;if(e&&e.code==='rate_limited')await new Promise(r=>setTimeout(r,8000))}
+    try{const img=j.pages?await Promise.all(j.pages.map(n=>pageImage(bk.doc,n))):j.img;addQs(s,await ask(j.p,img,sig),seen)}catch(e){if(sig.aborted)return;fails++;if(e&&e.code==='rate_limited')await new Promise(r=>setTimeout(r,8000))}
     s.part=next;renderMap()}};
   await Promise.all(Array.from({length:Math.min(PAR,jobs.length)},worker));
   if(sig.aborted||bk!==book)return;
@@ -552,13 +564,13 @@ function renderMap(){
   $('mapInfo').innerHTML=`<bdi>${esc(book.name)}</bdi><br>${book.pages} صفحة · ${S.length} مراحل · خلّصت ${doneN}`;
   $('tiles').innerHTML=S.map((s,i)=>{
     const lk=locked(i),cls=lk?'lock':s.done?'done':s.st==='ready'?'ready':['gen','queued'].includes(s.st)?'gen':s.st==='fail'?'fail':'';
-    const em=lk?'🔒':s.st==='gen'?`يجهز… ${s.qs.length} سؤال`:s.st==='queued'?'بالانتظار…':s.st==='fail'?'تعذّر · اضغط للإعادة':s.st==='new'?'اضغط لتجهيزها':s.done?`⭐ ${s.best}/${s.tot}`:`${s.qs.length} سؤال · العب`;
+    const em=lk?'🔒':s.st==='gen'?`يجهز… ${s.qs.length} سؤال`:s.st==='queued'?'بالانتظار…':s.st==='fail'?(s.reup?'ارفع الملف مرة ثانية':'تعذّر · اضغط للإعادة'):s.st==='new'?'اضغط لتجهيزها':s.done?`⭐ ${s.best}/${s.tot}`:`${s.qs.length} سؤال · العب`;
     return `<button class="tile ${cls}" data-i="${i}" ${lk?'aria-disabled="true"':''}><b>${i+1}</b><small>${s.img?'الصورة':`صفحات ${s.from}–${s.to}`}</small><em>${esc(em)}</em></button>`}).join('');
 }
 $('tiles').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;const i=+t.dataset.i,s=book.stages[i];
   if(locked(i))return;if(s.st==='ready')startStage(i);else if(s.st==='new'||s.st==='fail')want(i)};
 function save(){
-  if(!book)return;const data={name:book.name,pages:book.pages,stages:book.stages.map(s=>({from:s.from,to:s.to,text:s.text,img:s.img,qs:s.qs,done:s.done,best:s.best,tot:s.tot,st:s.st==='empty'?'empty':s.qs.length?'ready':'new'}))};
+  if(!book)return;const data={name:book.name,pages:book.pages,visual:book.visual,stages:book.stages.map(s=>({from:s.from,to:s.to,text:book.visual?'':s.text,img:s.img,qs:s.qs,done:s.done,best:s.best,tot:s.tot,st:s.st==='empty'?'empty':s.qs.length?'ready':'new'}))};
   try{localStorage.setItem(BKEY,JSON.stringify(data))}catch(e){try{data.stages.forEach(s=>{if(s.done)s.text=''});localStorage.setItem(BKEY,JSON.stringify(data))}catch(e2){}}
 }
 function bookChip(){
@@ -566,13 +578,18 @@ function bookChip(){
   if(!c){c=document.createElement('button');c.className='chip';c.dataset.k='book';$('topics').prepend(c)}
   c.textContent='📄 مراحل ملفي';
 }
-function newBook(name,pages,img){
+function newBook(name,pages,img,doc,visual,maxImg){
   if(book&&book.ctrl)book.ctrl.abort();
+  if(book&&!img&&book.name===name&&book.pages===pages.length){  // same file again: keep progress, bring back what a reload loses
+    Object.assign(book,{doc,visual,maxImg,ctrl:new AbortController()});chain=Promise.resolve();
+    book.stages.forEach((s,i)=>{if(!s.text)s.text=pages.slice(s.from-1,s.to).join('\n');if(!['ready','empty'].includes(s.st)&&!s.done)s.st='new'});
+    save();bookChip();return;
+  }
   const stages=[];
   if(img)stages.push({from:1,to:1,text:'',img:true,qs:[],st:'new',done:false});
   else for(let i=0;i<pages.length;i+=PPS){const txt=pages.slice(i,i+PPS).join('\n').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
     stages.push({from:i+1,to:Math.min(i+PPS,pages.length),text:txt,qs:[],st:txt.trim().length<40?'empty':'new',done:txt.trim().length<40,best:0,tot:0})}
-  book={name,pages:img?1:pages.length,stages,img,ctrl:new AbortController()};
+  book={name,pages:img?1:pages.length,stages,img,doc,visual,maxImg,ctrl:new AbortController()};
   save();bookChip();
 }
 try{const d=JSON.parse(localStorage.getItem(BKEY)||'null');if(d&&d.stages&&d.stages.length){book={...d,ctrl:new AbortController()};book.stages.forEach(s=>{s.qs=s.qs||[];if(s.st!=='ready'&&s.st!=='empty')s.st=s.qs.length?'ready':'new'});bookChip()}}catch(e){}
@@ -582,7 +599,7 @@ async function makeBook(){
   if(!upFile&&!pasted)return stat('اختر ملف أو الصق نص أول','bad');
   $('make').disabled=true;
   try{
-    let pages=[],img=null,name=upFile?upFile.name:'النص الملصوق';
+    let pages=[],img=null,doc=null,visual=false,maxImg=0,name=upFile?upFile.name:'النص الملصوق';
     if(upFile){
       const n=upFile.name.toLowerCase();stat('أقرأ الملف…');
       if(upFile.type.startsWith('image/')){
@@ -590,13 +607,14 @@ async function makeBook(){
         if(!lim.images)throw new Error('الصور غير مدعومة هنا، جرّب PDF أو نص');
         stat('أصغّر الصورة…');img=await shrink(upFile);
       }
-      else if(n.endsWith('.pdf'))pages=await pdfPages(upFile);
+      else if(n.endsWith('.pdf')){const r=await pdfPages(upFile);pages=r.pages;doc=r.doc;
+        if(scrambled(pages)){const lim=await sampler.limits().catch(()=>({}));if(lim.images){visual=true;maxImg=lim.images.maxCount||1}}}
       else if(n.endsWith('.docx'))pages=pseudoPages(await docxText(upFile));
       else pages=pseudoPages(await upFile.text());
     }
     if(pasted)pages=pages.concat(pseudoPages(pasted));
-    if(!img&&pages.join('').trim().length<40)throw new Error('ما لقيت نص كافي في الملف (لو PDF مصوّر ارفع الصفحة كصورة)');
-    newBook(name,pages,img);stat('');
+    if(!img&&!visual&&pages.join('').trim().length<40)throw new Error('ما لقيت نص كافي في الملف (لو PDF مصوّر ارفع الصفحة كصورة)');
+    newBook(name,pages,img,doc,visual,maxImg);stat('');
     openMap();want(book.stages.findIndex(s=>!s.done));
   }catch(e){stat(e&&e.message&&/[؀-ۿ]/.test(e.message)?e.message:'صار خطأ في قراءة الملف، جرّب مرة ثانية','bad')}
   finally{$('make').disabled=false}
