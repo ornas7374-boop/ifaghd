@@ -109,6 +109,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
         <button class="chip mk" id="make">قسّم ملفي لمراحل ✨</button>
         <div class="stat" id="stat" role="status"></div>
       </div>
+      <div class="up" id="upq" hidden>
+        <b>✏️ أسئلتي أنا — اختبرني فيها</b>
+        <textarea id="myq" rows="4" placeholder="الصق أسئلتك هنا… سؤال في كل سطر، أو مع الخيارات والجواب، أي شكل يمشي"></textarea>
+        <button class="chip mk" id="myqGo">اختبرني بأسئلتي ✨</button>
+        <div class="stat" id="myqStat" role="status"></div>
+      </div>
       <button class="go" id="go">ابدأ الجري ←</button>
       <div class="keys">الأسهم ← → أو A / D · أو اسحب / اضغط يمين ويسار الشاشة</div>
     </div>
@@ -235,8 +241,8 @@ function sc(z){return H*.52/z*0.9}                  // pixels per world unit at 
 
 function start(){
   clearTimeout(finT);
-  let pool=shuffle((topic==='stage'?book.stages[cur].qs:QS.filter(q=>topic==='all'?q[0]!=='hooke':q[0]===topic)).slice());
-  queue=pool.slice(0,topic==='stage'||topic==='hooke'?pool.length:ROUND).map(q=>{const idx=shuffle([0,1,2]);return{t:q[1],c:q[2],o:idx.map(i=>q[3][i]),a:idx.indexOf(q[4]),e:q[5],right:q[3][q[4]],src:q[1]}});
+  let pool=shuffle((topic==='stage'?book.stages[cur].qs:topic==='mine'?mineBatch():QS.filter(q=>topic==='all'?q[0]!=='hooke':q[0]===topic)).slice());
+  queue=pool.slice(0,['stage','hooke','mine'].includes(topic)?pool.length:ROUND).map(q=>{const idx=shuffle([0,1,2]);return{t:q[1],c:q[2],o:idx.map(i=>q[3][i]),a:idx.indexOf(q[4]),e:q[5],right:q[3][q[4]],src:q[1]}});
   score=0;hearts=3;lane=1;px=0;dist=0;v=10;t=0;objs=[];asked=0;right=0;wrong=[];nextQ=3.5;nextSpawn=14;activeGate=null;parts=[];
   $('start').hidden=$('end').hidden=$('map').hidden=true;$('q').classList.remove('on');st='run';hud();kick();beep(520,.1);
 }
@@ -287,7 +293,7 @@ function loop(now){
   if(st==='run')raf=requestAnimationFrame(loop);
 }
 function resolve(g){
-  const q=g.q,ok=lane===q.a;asked++;
+  const q=g.q,ok=lane===q.a;asked++;if(topic==='mine')mineSeen.add(q.src);
   if(ok){right++;score+=50;okFx=1;beep(660,.08,'triangle');setTimeout(()=>beep(990,.12,'triangle'),90);burst(W/2,H*.6,'#1fae6b',24);const en=!isAr(q.t);toast(`<bdi>${en?'Correct! +50':'صح! ‎+50'}</bdi><span dir="auto">${esc(q.e)}</span>`,'ok')}
   else{hitFx=1;beep(160,.3,'sawtooth',.07);wrong.push(q);const en=!isAr(q.t);toast(`<bdi dir="auto">${en?'Wrong! Answer: ':'خطأ! الجواب: '}<span class="mono" style="display:inline;color:inherit">${esc(q.right)}</span></bdi><span dir="auto">${esc(q.e)}</span>`,'bad')}
   $('q').classList.remove('on');activeGate=null;nextQ=2.2;hud();
@@ -301,6 +307,7 @@ function finish(){
   $('review').innerHTML=wrong.length?'<strong>راجع هذي:</strong>'+wrong.map(q=>`<div dir="${isAr(q.t)?'rtl':'ltr'}">${esc(q.t)}${q.c?` <code>${esc(q.c.split('\n').slice(-1)[0])}</code>`:''}<br>${isAr(q.t)?'الجواب:':'Answer:'} <i class="mono">${esc(q.right)}</i> — ${esc(q.e)}</div>`).join(''):'';
   const inStage=topic==='stage';$('mapBtn').hidden=!inStage;$('nextStage').hidden=true;
   if(inStage)stageDone(cur);
+  if(topic==='mine'){const left=myQs.filter(q=>!mineSeen.has(q[1])).length;$('review').insertAdjacentHTML('afterbegin',`<p>${left?`باقي <b>${left}</b> سؤال من أسئلتك — العب مرة ثانية وتطلع لك`:'خلّصت كل أسئلتك 🎉 — لو لعبت مرة ثانية يبدأ من أول'}</p>`)}
   $('end').hidden=false;draw();
 }
 function burst(x,y,c,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*360,vy:-Math.random()*320-60,l:.5+Math.random()*.4,c})}
@@ -451,7 +458,7 @@ function toMenu(){st='menu';$('end').hidden=$('map').hidden=true;$('start').hidd
 const PPS=10,PSEUDO=2500,CHUNK=5000,PAR=3,MAXPAGES=400,BKEY='coderun-book';
 let book=null,cur=-1,upFile=null,sampler=null,chain=Promise.resolve();
 const stat=(m,c='')=>{$('stat').textContent=m;$('stat').className='stat '+c};
-if(window.claude&&claude.use)claude.use('sample').then(s=>{if(s){sampler=s;$('up').hidden=false}}).catch(()=>{});
+if(window.claude&&claude.use)claude.use('sample').then(s=>{if(s){sampler=s;$('up').hidden=$('upq').hidden=false}}).catch(()=>{});
 function pickFile(f){if(!f)return;upFile=f;$('fname').textContent=f.name;stat('')}
 $('file').onchange=e=>pickFile(e.target.files[0]);
 const dr=$('drop');
@@ -633,6 +640,84 @@ async function shrink(f){
     return await new Promise(ok=>cv.toBlob(b=>ok(b||f),'image/jpeg',.85));
   }catch(e){throw new Error('ما قدرت أفتح الصورة، جرّب JPG أو PNG')}
 }
+/* ---------- the player's own questions: pasted in any format, turned into multiple choice, kept as written ---------- */
+const MKEY='coderun-mine',MROUND=25;
+let myQs=[],mineSeen=new Set(),myCtrl=null;
+const mstat=(m,c='')=>{$('myqStat').textContent=m;$('myqStat').className='stat '+c};
+function mineBatch(){
+  let un=myQs.filter(q=>!mineSeen.has(q[1]));
+  if(!un.length){mineSeen.clear();un=myQs.slice()}
+  return shuffle(un).slice(0,MROUND);
+}
+function minePrompt(part){return `أنت معلّم. كتب المستخدم أسئلته الخاصة ويريد أن يُختبر فيها في لعبة اختيار من متعدد.
+حوّل كل سؤال في النص التالي إلى سؤال اختيار من متعدد، بنفس الترتيب، بدون حذف أي سؤال وبدون إضافة أسئلة من عندك.
+القواعد:
+- أبقِ نص السؤال كما كتبه المستخدم وبنفس لغته (عربي أو إنجليزي)، ولا تغيّر معناه. احذف فقط ترقيم السؤال (1. أو س1).
+- إذا كتب المستخدم الخيارات فاستخدمها، وإذا كتب الجواب فاعتمده. وإذا لم يكتب الجواب فاختر الجواب الصحيح بنفسك.
+- يجب أن تكون الخيارات 3 بالضبط. إذا كانت أكثر: أبقِ الجواب الصحيح وأقوى خيارين خاطئين.
+- إذا لم يكتب خيارات: اكتب الجواب الصحيح وخيارين خاطئين معقولين من نفس المجال.
+- إذا كان السطر مصطلحاً أو عبارة بدون سؤال: حوّله إلى سؤال قصير مثل "ما المقصود بـ …؟".
+- إذا كان صح/خطأ: الخيارات "صح" و"خطأ" و"غير ذلك" (أو True / False / Other بالإنجليزي).
+- كل خيار قصير جداً (أقل من 22 حرفاً) لأنه يُكتب على لوحة صغيرة؛ اختصره دون تغيير معناه.
+- "explain": جملة قصيرة تشرح الجواب.
+أرجع JSON فقط بدون أي كلام قبله أو بعده:
+[{"q":"...","options":["...","...","..."],"answer":0,"explain":"..."}]
+
+أسئلة المستخدم:
+"""
+${part}
+"""`}
+function mineChunks(text){
+  const out=[],start=/^\s*(\d+|[٠-٩]+|س\d*|Q\d*)\s*[.)\-:،]/i;let cur='';
+  for(const line of text.split('\n')){
+    if(cur&&((cur.length>2500&&start.test(line))||cur.length>3800)){out.push(cur);cur=''}
+    cur+=line+'\n';
+  }
+  if(cur.trim())out.push(cur);return out;
+}
+function mineChip(fresh0){
+  let c=$('topics').querySelector('[data-k=mine]');const fresh=!c;
+  if(fresh){c=document.createElement('button');c.className='chip';c.dataset.k='mine';$('topics').prepend(c)}
+  c.textContent='✏️ أسئلتي ('+myQs.length+')';if(fresh&&fresh0)c.click();
+}
+function mineAdd(arr){
+  const seen=new Set(myQs.map(q=>normQ(q[1])));
+  for(const o of arr){
+    if(!(o&&typeof o.q==='string'&&Array.isArray(o.options)&&o.options.length===3&&[0,1,2].includes(+o.answer)))continue;
+    const k=normQ(o.q);if(!k||seen.has(k))continue;seen.add(k);
+    myQs.push(['mine',String(o.q).slice(0,300),'',o.options.map(x=>String(x).slice(0,40)),+o.answer,String(o.explain||'').slice(0,200)]);
+  }
+  if(myQs.length){mineChip(true);$('go').disabled=false}
+}
+function mineSave(){try{localStorage.setItem(MKEY,JSON.stringify({text:$('myq').value,qs:myQs}))}catch(e){}}
+async function makeMine(){
+  if(myCtrl){myCtrl.abort();return}
+  const text=$('myq').value.replace(/\r/g,'').trim();
+  if(text.length<4)return mstat('الصق أسئلتك أول','bad');
+  if(!sampler)return;
+  myCtrl=new AbortController();const sig=myCtrl.signal;
+  myQs=[];mineSeen.clear();
+  const old=$('topics').querySelector('[data-k=mine]');if(old){old.remove();if(topic==='mine')$('topics').querySelector('[data-k=hooke]').click()}
+  $('go').disabled=true;$('myqGo').textContent='إلغاء ✕';
+  try{
+    const jobs=mineChunks(text),T=jobs.length;let next=0,done=0,fails=0,lastErr=null;
+    const show=()=>mstat(`أجهّز أسئلتك… ${myQs.length} جاهز${T>1?` · ${done}/${T}`:''}${myQs.length?' — تقدر تبدأ':''}`);show();
+    const worker=async()=>{while(next<T&&!sig.aborted){const j=jobs[next++];
+      try{mineAdd(await ask(minePrompt(j),undefined,sig))}catch(e){if(sig.aborted)return;fails++;lastErr=e;if(e&&e.code==='rate_limited')await new Promise(r=>setTimeout(r,8000))}
+      done++;show()}};
+    await Promise.all(Array.from({length:Math.min(PAR,T)},worker));
+    if(sig.aborted)throw sig.reason||new Error('abort');
+    if(!myQs.length)throw lastErr||new Error('ما قدرت أطلع أسئلة من هذا النص، تأكد إنك لصقت أسئلة');
+    mineSave();
+    mstat(`جاهز! ${myQs.length} سؤال من أسئلتك${fails?` (تعذّر ${fails} جزء)`:''} — اضغط ابدأ الجري`,'ok');
+  }catch(e){
+    if(sig.aborted){mstat(myQs.length?`تم الإيقاف · عندك ${myQs.length} سؤال جاهز`:'تم الإلغاء',myQs.length?'ok':'bad');if(myQs.length)mineSave();return}
+    mstat(e&&e.code==='rate_limited'?'طلبات كثيرة، انتظر دقيقة وجرّب':e&&e.code==='not_granted'?'ما تم السماح بالطلب':(e&&e.message&&/[؀-ۿ]/.test(e.message)?e.message:'صار خطأ، جرّب مرة ثانية'),'bad');
+  }
+  finally{myCtrl=null;$('go').disabled=false;$('myqGo').textContent='اختبرني بأسئلتي ✨'}
+}
+$('myqGo').onclick=makeMine;
+try{const d=JSON.parse(localStorage.getItem(MKEY)||'null');if(d&&d.qs&&d.qs.length){myQs=d.qs;$('myq').value=d.text||'';mineChip(false)}}catch(e){}
 $('make').onclick=makeBook;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='run')togglePause()});
 new MutationObserver(themeChanged).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
